@@ -16,11 +16,8 @@ function ProjectRow({
   compact?: boolean;
 }) {
   return (
-    <a
-      href={project.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${project.title} GitHub 저장소를 새 창에서 열기`}
+    <article
+      id={project.id}
       className={compact ? "project-index-row is-archive" : "project-index-row"}
     >
       <span className="project-index-number">
@@ -31,11 +28,36 @@ function ProjectRow({
         <span>{getProjectDisplayCategory(project)}</span>
       </div>
       <p>{project.description}</p>
-      <span className="project-index-action">
-        GitHub에서 보기
-        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-      </span>
-    </a>
+      <nav
+        className="project-index-actions"
+        aria-label={`${project.title} 관련 링크`}
+      >
+        {project.links.map((link) =>
+          link.href ? (
+            <a
+              key={link.label}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${project.title} ${link.label} GitHub 저장소를 새 창에서 열기`}
+              className="project-index-action"
+            >
+              {link.label}
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          ) : (
+            <span
+              key={link.label}
+              className="project-index-action is-disabled"
+              aria-disabled="true"
+            >
+              {link.label}
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          ),
+        )}
+      </nav>
+    </article>
   );
 }
 

@@ -12,9 +12,10 @@ describe("project source of truth", () => {
     expect(new Set(projects.map((project) => project.id)).size).toBe(
       projects.length,
     );
-    expect(new Set(projects.map((project) => project.href)).size).toBe(
-      projects.length,
+    const hrefs = projects.flatMap((project) =>
+      project.links.flatMap((link) => (link.href ? [link.href] : [])),
     );
+    expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
   it("partitions every project into a supported group", () => {
@@ -33,14 +34,43 @@ describe("project source of truth", () => {
   it("keeps project destinations explicit and external", () => {
     expect(
       projects.every((project) =>
-        project.href.startsWith("https://github.com/HOKAGO-MEMORIES/"),
+        project.links.every(
+          (link) =>
+            !link.href ||
+            link.href.startsWith("https://github.com/HOKAGO-MEMORIES/"),
+        ),
       ),
     ).toBe(true);
   });
 
+  it("keeps the requested featured project content and links", () => {
+    const [zani, blog, algorithm] = featuredProjects;
+
+    expect(zani).toMatchObject({
+      title: "ZANI",
+      description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
+      links: [{ label: "GitHub" }],
+    });
+    expect(blog).toMatchObject({
+      title: "방과후 블로그",
+      description: "지금 보고 있는 블로그입니다.",
+      links: [
+        {
+          label: "프론트엔드",
+          href: "https://github.com/HOKAGO-MEMORIES/houkago.blog",
+        },
+        {
+          label: "백엔드",
+          href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
+        },
+      ],
+    });
+    expect(algorithm.title).toBe("알고리즘 문제 풀이");
+  });
+
   it("keeps the v38 featured and archive display order", () => {
     expect(featuredProjects.map((project) => project.id)).toEqual([
-      "houkago-server",
+      "zani",
       "houkago-blog",
       "boj-line123",
     ]);
@@ -53,12 +83,12 @@ describe("project source of truth", () => {
 
   it("keeps source categories while simplifying featured display labels", () => {
     expect(featuredProjects.map((project) => project.category)).toEqual([
-      "웹 / 백엔드",
-      "웹 / 프론트엔드",
+      "AI / 교육",
+      "웹",
       "알고리즘",
     ]);
     expect(featuredProjects.map(getProjectDisplayCategory)).toEqual([
-      "웹",
+      "AI",
       "웹",
       "알고리즘",
     ]);

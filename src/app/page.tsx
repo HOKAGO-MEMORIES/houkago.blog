@@ -3,7 +3,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import AfterSchoolClock from "@/app/components/after-school-clock";
 import HomePanelNavigator from "@/app/components/home-panel-navigator";
-import { featuredProjects, getProjectDisplayCategory } from "@/data/projects";
+import {
+  featuredProjects,
+  getProjectDisplayCategory,
+  getProjectPrimaryHref,
+} from "@/data/projects";
 import { loadBackendPostPage } from "@/lib/backend-post-page-loader";
 import { getPostRoute } from "@/lib/post-navigation";
 
@@ -60,31 +64,48 @@ export default async function Home() {
         </header>
 
         <div className="home-project-list">
-          {featuredProjects.map((project, index) => (
-            <a
-              key={project.id}
-              href={project.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${project.title} GitHub 저장소를 새 창에서 열기`}
-              className="home-project-row group"
-            >
-              <span className="home-project-number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3>{project.title}</h3>
-                <p>{project.description}</p>
+          {featuredProjects.map((project, index) => {
+            const href = getProjectPrimaryHref(project);
+            const content = (
+              <>
+                <span className="home-project-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <h3>{project.title}</h3>
+                  <p>{project.description}</p>
+                </div>
+                <span className="home-project-category">
+                  {getProjectDisplayCategory(project)}
+                </span>
+                <ArrowUpRight
+                  className="h-4 w-4 justify-self-end transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </>
+            );
+
+            return href ? (
+              <a
+                key={project.id}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.title} GitHub 저장소를 새 창에서 열기`}
+                className="home-project-row group"
+              >
+                {content}
+              </a>
+            ) : (
+              <div
+                key={project.id}
+                className="home-project-row is-disabled group"
+                aria-disabled="true"
+              >
+                {content}
               </div>
-              <span className="home-project-category">
-                {getProjectDisplayCategory(project)}
-              </span>
-              <ArrowUpRight
-                className="h-4 w-4 justify-self-end transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5"
-                aria-hidden="true"
-              />
-            </a>
-          ))}
+            );
+          })}
         </div>
       </section>
 

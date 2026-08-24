@@ -2,39 +2,58 @@ export const projectGroups = ["featured", "archive"] as const;
 
 export type ProjectGroup = (typeof projectGroups)[number];
 
+export type ProjectLink = Readonly<{
+  label: string;
+  href?: string;
+}>;
+
 export type Project = Readonly<{
   id: string;
   title: string;
   description: string;
   category: string;
   group: ProjectGroup;
-  href: string;
+  links: readonly ProjectLink[];
 }>;
 
 export const projects = [
   {
-    id: "houkago-server",
-    title: "houkago.server",
-    description: "블로그의 콘텐츠 동기화와 공개 API를 담당하는 백엔드입니다.",
-    category: "웹 / 백엔드",
+    id: "zani",
+    title: "ZANI",
+    description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
+    category: "AI / 교육",
     group: "featured",
-    href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
+    links: [{ label: "GitHub" }],
   },
   {
     id: "houkago-blog",
-    title: "houkago.blog",
-    description: "지금 보고 있는 방과후 블로그의 프론트엔드입니다.",
-    category: "웹 / 프론트엔드",
+    title: "방과후 블로그",
+    description: "지금 보고 있는 블로그입니다.",
+    category: "웹",
     group: "featured",
-    href: "https://github.com/HOKAGO-MEMORIES/houkago.blog",
+    links: [
+      {
+        label: "프론트엔드",
+        href: "https://github.com/HOKAGO-MEMORIES/houkago.blog",
+      },
+      {
+        label: "백엔드",
+        href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
+      },
+    ],
   },
   {
     id: "boj-line123",
-    title: "백준 문제 풀이",
+    title: "알고리즘 문제 풀이",
     description: "풀어낸 알고리즘 문제와 풀이 코드를 차곡차곡 모았습니다.",
     category: "알고리즘",
     group: "featured",
-    href: "https://github.com/HOKAGO-MEMORIES/BOJ-line123",
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/HOKAGO-MEMORIES/BOJ-line123",
+      },
+    ],
   },
   {
     id: "the-way-home",
@@ -42,7 +61,12 @@ export const projects = [
     description: "대학 캡스톤 디자인으로 만든 2D 플랫폼 게임입니다.",
     category: "게임",
     group: "archive",
-    href: "https://github.com/HOKAGO-MEMORIES/The-Way-Home-Scripts",
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/HOKAGO-MEMORIES/The-Way-Home-Scripts",
+      },
+    ],
   },
   {
     id: "discord-gacha-bot",
@@ -50,7 +74,12 @@ export const projects = [
     description: "제비뽑기와 팀 나누기를 도와주는 디스코드 봇입니다.",
     category: "도구",
     group: "archive",
-    href: "https://github.com/HOKAGO-MEMORIES/Discord-Gacha-Bot",
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/HOKAGO-MEMORIES/Discord-Gacha-Bot",
+      },
+    ],
   },
   {
     id: "legacy-github-blog",
@@ -58,7 +87,12 @@ export const projects = [
     description: "지금의 방과후 블로그 이전에 운영했던 기록 보관소입니다.",
     category: "아카이브",
     group: "archive",
-    href: "https://github.com/HOKAGO-MEMORIES/hokago-memories.github.io",
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/HOKAGO-MEMORIES/hokago-memories.github.io",
+      },
+    ],
   },
 ] as const satisfies readonly Project[];
 
@@ -71,11 +105,15 @@ export const archiveProjects: readonly Project[] = projects.filter(
 );
 
 const featuredProjectCategoryLabels: Readonly<Record<string, string>> = {
-  "houkago-server": "웹",
+  zani: "AI",
   "houkago-blog": "웹",
   "boj-line123": "알고리즘",
 };
 
 export function getProjectDisplayCategory(project: Project) {
   return featuredProjectCategoryLabels[project.id] ?? project.category;
+}
+
+export function getProjectPrimaryHref(project: Project) {
+  return project.links.find((link) => link.href)?.href;
 }
