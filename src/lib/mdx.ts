@@ -69,31 +69,35 @@ export async function getSerializedMDX(
       : []),
   ];
 
-  const result = await serialize(content, {
-    mdxOptions: {
-      remarkPlugins,
-      rehypePlugins: [
-        createTimedTransformerPlugin(
-          () => rehypeKatex(),
-          (durationMs) => {
-            timing.rehypeKatexMs = durationMs;
-          },
-          now,
-        ),
-        createTimedTransformerPlugin(
-          () =>
-            rehypePrettyCode({
-              theme: POST_MDX_THEME,
-              getHighlighter: getPostMdxHighlighter,
-            }),
-          (durationMs) => {
-            timing.rehypePrettyCodeMs = durationMs;
-          },
-          now,
-        ),
-      ],
+  const result = await serialize(
+    content,
+    {
+      mdxOptions: {
+        remarkPlugins,
+        rehypePlugins: [
+          createTimedTransformerPlugin(
+            () => rehypeKatex(),
+            (durationMs) => {
+              timing.rehypeKatexMs = durationMs;
+            },
+            now,
+          ),
+          createTimedTransformerPlugin(
+            () =>
+              rehypePrettyCode({
+                theme: POST_MDX_THEME,
+                getHighlighter: getPostMdxHighlighter,
+              }),
+            (durationMs) => {
+              timing.rehypePrettyCodeMs = durationMs;
+            },
+            now,
+          ),
+        ],
+      },
     },
-  });
+    true,
+  );
 
   const totalMs = now() - totalStartedAt;
   const measuredPluginMs =

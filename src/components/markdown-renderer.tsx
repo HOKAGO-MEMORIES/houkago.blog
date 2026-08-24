@@ -1,9 +1,10 @@
-"use client";
+import "server-only";
 
-import React from "react";
-import type { ComponentPropsWithoutRef } from "react";
+import React, { type ComponentPropsWithoutRef, type ComponentType } from "react";
+import * as jsxDevRuntime from "react/jsx-dev-runtime";
+import * as jsxRuntime from "react/jsx-runtime";
 import type { MDXComponents } from "mdx/types";
-import { MDXRemote, MDXRemoteSerializeResult } from "next-mdx-remote";
+import type { MDXRemoteSerializeResult } from "next-mdx-remote";
 import PostCodeBlock from "@/components/mdx/post-code-block";
 
 interface MarkdownRendererProps {
@@ -80,7 +81,23 @@ const defaultComponents: MDXComponents = {
 };
 
 const MarkdownRenderer = ({ mdxSource, components }: MarkdownRendererProps) => {
-  return <MDXRemote {...mdxSource} components={{ ...defaultComponents, ...components }} />;
+  const fullScope = {
+    opts: process.env.NODE_ENV === "production" ? jsxRuntime : jsxDevRuntime,
+    frontmatter: mdxSource.frontmatter,
+    ...mdxSource.scope,
+  };
+  const keys = Object.keys(fullScope);
+  const values = Object.values(fullScope);
+  // The source is compiled with next-mdx-remote's RSC mode and evaluated only in this server module.
+  const evaluate = Reflect.construct(
+    Function,
+    keys.concat(mdxSource.compiledSource),
+  );
+  const Content = (evaluate.apply(evaluate, values) as {
+    default: ComponentType<{ components?: MDXComponents }>;
+  }).default;
+
+  return <Content components={{ ...defaultComponents, ...components }} />;
 };
 
 export default MarkdownRenderer;
