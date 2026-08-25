@@ -14,8 +14,7 @@ import PostListSection from "./post-list-section";
 const BLOG_CATEGORY_NAVIGATION: readonly Category[] = [
   "algorithm",
   "cs",
-  "project",
-  "blog",
+  "development",
 ];
 
 interface BlogListingPageProps {

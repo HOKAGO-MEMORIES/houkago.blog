@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeMocks = vi.hoisted(() => ({
   notFound: vi.fn(),
+  permanentRedirect: vi.fn(),
   loadBackendPostDetail: vi.fn(),
   loadBackendCategoryPostPage: vi.fn(),
   loadBackendCategoryHighlights: vi.fn(),
@@ -9,6 +10,7 @@ const routeMocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   notFound: routeMocks.notFound,
+  permanentRedirect: routeMocks.permanentRedirect,
 }));
 
 vi.mock("@/lib/backend-post-detail-loader", () => ({
@@ -24,7 +26,7 @@ vi.mock("@/lib/backend-category-highlights-loader", () => ({
 }));
 
 vi.mock("@/lib/post-navigation", () => ({
-  BLOG_CATEGORIES: ["algorithm", "project", "cs", "blog"],
+  BLOG_CATEGORIES: ["algorithm", "cs", "development"],
   getCategoryPageRoute: (category: string, page: number) =>
     page <= 1 ? `/blog/${category}` : `/blog/${category}/page/${page}`,
   getCategoryDisplayLabel: (category: string) => category,
@@ -32,8 +34,13 @@ vi.mock("@/lib/post-navigation", () => ({
   getCategoryRoute: (category: string) => `/blog/${category}`,
   getPostRoute: (post: { slug: string }) => `/blog/${post.slug}`,
   getTagRoute: (tag: string) => `/blog/tag/${tag}`,
-  isCategorySegment: (segment: string) =>
-    ["algorithm", "project", "cs", "blog"].includes(segment),
+  isLegacyCategorySegment: (segment: string) => ["project", "blog"].includes(segment),
+  resolveCategorySegment: (segment: string) =>
+    ["project", "blog"].includes(segment)
+      ? "development"
+      : ["algorithm", "cs", "development"].includes(segment)
+        ? segment
+        : null,
 }));
 
 vi.mock("@/components/mdx/blog-components", () => ({
@@ -51,7 +58,7 @@ const loadedDetail = {
     slug: "synthetic-post",
     title: "Synthetic Post",
     description: "Backend detail route fixture.",
-    category: "blog" as const,
+    category: "development" as const,
     date: "2026-08-17",
     updated: "2026-08-18",
     tags: ["backend", "detail"],
@@ -84,6 +91,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   routeMocks.notFound.mockImplementation(() => {
     throw new Error("NEXT_NOT_FOUND");
+  });
+  routeMocks.permanentRedirect.mockImplementation(() => {
+    throw new Error("NEXT_REDIRECT");
   });
   routeMocks.loadBackendPostDetail.mockResolvedValue(loadedDetail);
   routeMocks.loadBackendCategoryHighlights.mockResolvedValue([]);
@@ -145,11 +155,20 @@ describe("blog detail route backend cutover", () => {
     });
 
     const result = await BlogSegmentPage({
-      params: Promise.resolve({ slug: "project" }),
+      params: Promise.resolve({ slug: "development" }),
     });
 
     expect(result.props.posts).toEqual([]);
     expect(routeMocks.notFound).not.toHaveBeenCalled();
+    expect(routeMocks.loadBackendPostDetail).not.toHaveBeenCalled();
+  });
+
+  it("redirects legacy category segments to development", async () => {
+    await expect(
+      BlogSegmentPage({ params: Promise.resolve({ slug: "blog" }) }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(routeMocks.permanentRedirect).toHaveBeenCalledWith("/blog/development");
     expect(routeMocks.loadBackendPostDetail).not.toHaveBeenCalled();
   });
 
@@ -168,7 +187,7 @@ describe("blog detail route backend cutover", () => {
     expect(article.props.className).toBe("post-detail-page");
     expect(breadcrumb.props.children[0].props.children).toBe("블로그");
     expect(hero.props.children[0].props.children[0].props.children).toBe(
-      "BLOG NOTE",
+      "DEVELOPMENT NOTE",
     );
     const contextRail = layout.props.children[0];
     const archiveLink = contextRail.props.children[0];

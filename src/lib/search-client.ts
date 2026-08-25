@@ -1,13 +1,12 @@
 import type { Category } from "@/types/post";
 import type { SearchResponse, SearchResultItem } from "@/types/search";
+import { adaptBackendPostCategory } from "@/lib/backend-post-adapter";
 import {
   MAX_POST_SEARCH_QUERY_LENGTH,
   SEARCH_RESULT_PAGE_SIZE,
 } from "@/lib/post-search-contract";
 
 const SEARCH_ENDPOINT = "/api/search";
-const SUPPORTED_CATEGORIES: readonly Category[] = ["algorithm", "project", "cs", "blog"];
-
 type SearchFetch = typeof fetch;
 
 type FetchSearchResultsOptions = {
@@ -104,16 +103,19 @@ export function parseSearchResponse(value: unknown): SearchResponse {
 
 function parseSearchResultItem(value: unknown, path: string): SearchResultItem {
   const item = requireRecord(value, path);
-  const category = requireString(item.category, `${path}.category`);
-  if (!SUPPORTED_CATEGORIES.includes(category as Category)) {
-    throw new SearchResponseContractError(`${path}.category`);
+  const categoryValue = requireString(item.category, `${path}.category`);
+  let category: Category;
+  try {
+    category = adaptBackendPostCategory(categoryValue);
+  } catch (error) {
+    throw new SearchResponseContractError(`${path}.category`, { cause: error });
   }
 
   return {
     slug: requireString(item.slug, `${path}.slug`),
     title: requireString(item.title, `${path}.title`),
     description: requireString(item.description, `${path}.description`),
-    category: category as Category,
+    category,
     date: requireString(item.date, `${path}.date`),
   };
 }

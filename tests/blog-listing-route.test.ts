@@ -24,7 +24,7 @@ const featuredPost = {
   slug: "featured-post",
   title: "Featured Post",
   description: "featured",
-  category: "blog" as const,
+  category: "development" as const,
   date: "2026-08-17",
   tags: [],
   featured: true,

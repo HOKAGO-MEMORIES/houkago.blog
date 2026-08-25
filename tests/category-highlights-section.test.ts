@@ -33,7 +33,7 @@ describe("category highlights section", () => {
     const result = CategoryHighlightsSection({
       highlights: [
         algorithmHighlight,
-        { category: "project", count: 0, posts: [] },
+        { category: "development", count: 0, posts: [] },
       ],
     });
 
@@ -51,9 +51,8 @@ describe("category highlights section", () => {
     const result = CategoryHighlightsSection({
       highlights: [
         { category: "algorithm", count: 0, posts: [] },
-        { category: "project", count: 0, posts: [] },
         { category: "cs", count: 0, posts: [] },
-        { category: "blog", count: 0, posts: [] },
+        { category: "development", count: 0, posts: [] },
       ],
     });
 

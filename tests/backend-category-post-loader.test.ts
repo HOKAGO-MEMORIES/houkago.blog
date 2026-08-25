@@ -83,7 +83,7 @@ describe("backend category post page loader", () => {
     });
     const loadCategoryPage = createBackendCategoryPostPageLoader(fetchPage);
 
-    const result = await loadCategoryPage("project", 1);
+    const result = await loadCategoryPage("development", 1);
 
     expect(result.posts).toEqual([]);
     expect(result.totalItems).toBe(0);

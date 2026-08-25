@@ -9,7 +9,13 @@ import {
   resolvePostAssetUrl,
 } from "@/lib/post-asset-url";
 
-const SUPPORTED_CATEGORIES: readonly Category[] = ["algorithm", "project", "cs", "blog"];
+const CATEGORY_ALIASES: Readonly<Record<string, Category>> = {
+  algorithm: "algorithm",
+  cs: "cs",
+  development: "development",
+  project: "development",
+  blog: "development",
+};
 const MAX_PAGE_SIZE = 50;
 
 export type FrontendPostSummary = {
@@ -71,7 +77,7 @@ export function adaptBackendPostListItem(post: BackendPostListItem): FrontendPos
     slug: post.slug,
     title: post.title,
     description: post.description,
-    category: toCategory(post.category),
+    category: adaptBackendPostCategory(post.category),
     date: post.postDate,
     updated: toOptional(post.updated),
     tags: [...post.tags],
@@ -147,11 +153,12 @@ export function toFrontendPageIndex(backendPage: number) {
   return backendPage + 1;
 }
 
-function toCategory(value: string): Category {
-  if (!SUPPORTED_CATEGORIES.includes(value as Category)) {
+export function adaptBackendPostCategory(value: string): Category {
+  const category = CATEGORY_ALIASES[value];
+  if (!category) {
     throw new BackendPostAdapterError(`Unsupported backend post category: ${value}.`);
   }
-  return value as Category;
+  return category;
 }
 
 function toOptional(value: string | null) {

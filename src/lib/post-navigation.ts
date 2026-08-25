@@ -1,19 +1,37 @@
 import type { Category } from "@/types/post";
 import { getCategoryDescription } from "@/lib/site";
 
-export const BLOG_CATEGORIES: readonly Category[] = ["algorithm", "project", "cs", "blog"];
+export const BLOG_CATEGORIES: readonly Category[] = ["algorithm", "cs", "development"];
 export const POSTS_PER_PAGE = 25;
 export type BlogCategoryFilter = Category | "all";
 
+const LEGACY_CATEGORY_SEGMENTS = ["project", "blog"] as const;
+
 const BLOG_CATEGORY_LABELS: Record<Category, string> = {
   algorithm: "알고리즘",
-  project: "프로젝트",
   cs: "CS",
-  blog: "블로그",
+  development: "개발",
 };
 
 export function isCategorySegment(segment: string): segment is Category {
   return BLOG_CATEGORIES.includes(segment as Category);
+}
+
+export function resolveCategorySegment(segment: string): Category | null {
+  if (isCategorySegment(segment)) {
+    return segment;
+  }
+  return LEGACY_CATEGORY_SEGMENTS.includes(
+    segment as (typeof LEGACY_CATEGORY_SEGMENTS)[number],
+  )
+    ? "development"
+    : null;
+}
+
+export function isLegacyCategorySegment(segment: string) {
+  return LEGACY_CATEGORY_SEGMENTS.includes(
+    segment as (typeof LEGACY_CATEGORY_SEGMENTS)[number],
+  );
 }
 
 export function getPostRoute(post: { readonly slug: string }) {

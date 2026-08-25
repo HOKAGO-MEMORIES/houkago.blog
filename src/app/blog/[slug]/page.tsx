@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import BlogListingPage from "@/app/blog/components/blog-listing-page";
 import PostDetailNavigation from "@/app/blog/components/post-detail-navigation";
@@ -18,7 +18,8 @@ import {
   getCategoryRoute,
   getPostRoute,
   getTagRoute,
-  isCategorySegment,
+  isLegacyCategorySegment,
+  resolveCategorySegment,
 } from "@/lib/post-navigation";
 import {
   estimatePostReadingMinutes,
@@ -46,11 +47,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
 
-  if (isCategorySegment(slug)) {
-    const pagination = await loadBackendCategoryPostPage(slug, 1);
-    const title = getCategoryTitle(slug);
-    const description = `${getCategorySummary(slug)} 현재 공개된 글은 ${pagination.totalItems}개입니다.`;
-    const canonical = getCategoryRoute(slug);
+  const category = resolveCategorySegment(slug);
+  if (category) {
+    const pagination = await loadBackendCategoryPostPage(category, 1);
+    const title = getCategoryTitle(category);
+    const description = `${getCategorySummary(category)} 현재 공개된 글은 ${pagination.totalItems}개입니다.`;
+    const canonical = getCategoryRoute(category);
 
     return {
       title,
@@ -132,9 +134,13 @@ export default async function BlogSegmentPage({
 }) {
   const { slug } = await params;
 
-  if (isCategorySegment(slug)) {
+  const category = resolveCategorySegment(slug);
+  if (category) {
+    if (isLegacyCategorySegment(slug)) {
+      permanentRedirect(getCategoryRoute(category));
+    }
     const [pagination, categoryHighlights] = await Promise.all([
-      loadBackendCategoryPostPage(slug, 1),
+      loadBackendCategoryPostPage(category, 1),
       loadBackendCategoryHighlights(),
     ]);
     if (pagination.outOfRange) {
@@ -147,9 +153,9 @@ export default async function BlogSegmentPage({
         totalItems={pagination.totalItems}
         currentPage={pagination.currentPage}
         totalPages={pagination.totalPages}
-        getPageHref={(page) => getCategoryPageRoute(slug, page)}
+        getPageHref={(page) => getCategoryPageRoute(category, page)}
         categoryHighlights={categoryHighlights}
-        activeCategory={slug}
+        activeCategory={category}
         emptyMessage="이 카테고리에 표시할 글이 없습니다."
       />
     );
@@ -161,7 +167,7 @@ export default async function BlogSegmentPage({
   }
 
   const { post, mdxSource } = detail;
-  const mdxComponents = post.category === "blog" ? blogMDXComponents : undefined;
+  const mdxComponents = post.category === "development" ? blogMDXComponents : undefined;
   const tableOfContents = extractPostTableOfContents(post.rawBody);
   const readingMinutes = estimatePostReadingMinutes(post.rawBody);
   const articleBodyId = `post-body-${post.slug}`;

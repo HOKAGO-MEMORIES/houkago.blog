@@ -1,11 +1,12 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import BlogListingPage from "@/app/blog/components/blog-listing-page";
 import { loadBackendCategoryHighlights } from "@/lib/backend-category-highlights-loader";
 import { loadBackendCategoryPostPage } from "@/lib/backend-category-post-loader";
 import { parsePaginatedBlogPageParam } from "@/lib/backend-post-page-loader";
 import {
   getCategoryPageRoute,
-  isCategorySegment,
+  isLegacyCategorySegment,
+  resolveCategorySegment,
 } from "@/lib/post-navigation";
 
 export const revalidate = 300;
@@ -21,13 +22,18 @@ export default async function BlogCategoryPaginationPage({
 }) {
   const { slug, page } = await params;
   const pageNumber = parsePaginatedBlogPageParam(page);
+  const category = resolveCategorySegment(slug);
 
-  if (!isCategorySegment(slug) || pageNumber === null || pageNumber <= 1) {
+  if (!category || pageNumber === null || pageNumber <= 1) {
     notFound();
   }
 
+  if (isLegacyCategorySegment(slug)) {
+    permanentRedirect(getCategoryPageRoute(category, pageNumber));
+  }
+
   const [pagination, categoryHighlights] = await Promise.all([
-    loadBackendCategoryPostPage(slug, pageNumber),
+    loadBackendCategoryPostPage(category, pageNumber),
     loadBackendCategoryHighlights(),
   ]);
 
@@ -41,9 +47,9 @@ export default async function BlogCategoryPaginationPage({
       totalItems={pagination.totalItems}
       currentPage={pagination.currentPage}
       totalPages={pagination.totalPages}
-      getPageHref={(currentPage) => getCategoryPageRoute(slug, currentPage)}
+      getPageHref={(currentPage) => getCategoryPageRoute(category, currentPage)}
       categoryHighlights={categoryHighlights}
-      activeCategory={slug}
+      activeCategory={category}
       emptyMessage="이 카테고리에 표시할 글이 없습니다."
     />
   );

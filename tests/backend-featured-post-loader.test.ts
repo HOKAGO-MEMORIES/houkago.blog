@@ -58,7 +58,7 @@ describe("backend featured post loader", () => {
     expect(result.map((post) => post.slug)).toEqual(["newer", "older"]);
     expect(result[0]).toMatchObject({
       date: backendPostListItemFixture.postDate,
-      category: backendPostListItemFixture.category,
+      category: "development",
       featured: true,
     });
     expect(result[0].tags).not.toBe(backendPostListItemFixture.tags);

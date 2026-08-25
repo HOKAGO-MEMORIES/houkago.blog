@@ -42,7 +42,7 @@ function page(
 }
 
 describe("backend category highlights loader", () => {
-  it("starts all four category requests in parallel and maps counts", async () => {
+  it("starts all three category requests in parallel and maps counts", async () => {
     const resolvers = new Map<Category, (value: FrontendPostPage) => void>();
     const loadPage = vi.fn<BackendCategoryHighlightPageLoader>(({ category }) =>
       new Promise((resolve) => {
@@ -52,7 +52,7 @@ describe("backend category highlights loader", () => {
 
     const loading = loadBackendCategoryHighlights(loadPage);
 
-    expect(loadPage).toHaveBeenCalledTimes(4);
+    expect(loadPage).toHaveBeenCalledTimes(3);
     expect(loadPage.mock.calls.map(([options]) => options)).toEqual(
       BLOG_CATEGORIES.map((category) => ({
         frontendPage: 1,
@@ -64,17 +64,17 @@ describe("backend category highlights loader", () => {
     resolvers.get("algorithm")?.(
       page("algorithm", [post("algorithm", "algorithm-new"), post("algorithm", "algorithm-old")], 8),
     );
-    resolvers.get("project")?.(page("project", [], 0));
     resolvers.get("cs")?.(page("cs", [post("cs", "cs-post")], 1));
-    resolvers.get("blog")?.(page("blog", [post("blog", "blog-post")], 4));
+    resolvers.get("development")?.(
+      page("development", [post("development", "development-post")], 4),
+    );
 
     const result = await loading;
 
     expect(result.map((group) => [group.category, group.count])).toEqual([
       ["algorithm", 8],
-      ["project", 0],
       ["cs", 1],
-      ["blog", 4],
+      ["development", 4],
     ]);
     expect(result[0].posts.map((item) => item.slug)).toEqual([
       "algorithm-new",
@@ -89,8 +89,8 @@ describe("backend category highlights loader", () => {
 
     const result = await loadBackendCategoryHighlights(loadPage);
 
-    expect(result).toHaveLength(4);
-    expect(result.find((group) => group.category === "project")).toMatchObject({
+    expect(result).toHaveLength(3);
+    expect(result.find((group) => group.category === "development")).toMatchObject({
       count: 0,
       posts: [],
     });
@@ -100,7 +100,7 @@ describe("backend category highlights loader", () => {
     const loadPage = vi.fn<BackendCategoryHighlightPageLoader>(({ category }) =>
       Promise.resolve(
         category === "algorithm"
-          ? page("algorithm", [post("blog", "wrong-category")], 1)
+          ? page("algorithm", [post("development", "wrong-category")], 1)
           : page(category as Category, [], 0),
       ),
     );

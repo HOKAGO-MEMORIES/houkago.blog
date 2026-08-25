@@ -46,7 +46,7 @@ describe("post response adapter", () => {
       slug: "synthetic-post",
       title: "Synthetic Post",
       description: "A small synthetic post used by unit tests.",
-      category: "blog",
+      category: "development",
       date: "2026-07-14",
       updated: "2026-07-15",
       tags: ["backend", "testing"],

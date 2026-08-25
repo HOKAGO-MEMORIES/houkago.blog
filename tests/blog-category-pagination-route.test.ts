@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeMocks = vi.hoisted(() => ({
   notFound: vi.fn(),
+  permanentRedirect: vi.fn(),
   loadBackendCategoryPostPage: vi.fn(),
   loadBackendCategoryHighlights: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   notFound: routeMocks.notFound,
+  permanentRedirect: routeMocks.permanentRedirect,
 }));
 
 vi.mock("@/lib/backend-category-post-loader", () => ({
@@ -19,14 +21,19 @@ vi.mock("@/lib/backend-category-highlights-loader", () => ({
 }));
 
 vi.mock("@/lib/post-navigation", () => ({
-  BLOG_CATEGORIES: ["algorithm", "project", "cs", "blog"],
+  BLOG_CATEGORIES: ["algorithm", "cs", "development"],
   getCategoryPageRoute: (category: string, page: number) =>
     page <= 1 ? `/blog/${category}` : `/blog/${category}/page/${page}`,
   getCategoryDisplayLabel: (category: string) => category,
   getCategoryRoute: (category: string) => `/blog/${category}`,
   getPostRoute: (post: { slug: string }) => `/blog/${post.slug}`,
-  isCategorySegment: (segment: string) =>
-    ["algorithm", "project", "cs", "blog"].includes(segment),
+  isLegacyCategorySegment: (segment: string) => ["project", "blog"].includes(segment),
+  resolveCategorySegment: (segment: string) =>
+    ["project", "blog"].includes(segment)
+      ? "development"
+      : ["algorithm", "cs", "development"].includes(segment)
+        ? segment
+        : null,
 }));
 
 import BlogCategoryPaginationPage from "@/app/blog/[slug]/page/[page]/page";
@@ -72,6 +79,9 @@ beforeEach(() => {
   routeMocks.notFound.mockImplementation(() => {
     throw new Error("NEXT_NOT_FOUND");
   });
+  routeMocks.permanentRedirect.mockImplementation(() => {
+    throw new Error("NEXT_REDIRECT");
+  });
   routeMocks.loadBackendCategoryPostPage.mockResolvedValue(categoryPage());
   routeMocks.loadBackendCategoryHighlights.mockResolvedValue([]);
 });
@@ -108,6 +118,17 @@ describe("blog category pagination route", () => {
 
     expect(result.props.currentPage).toBe(3);
     expect(routeMocks.notFound).not.toHaveBeenCalled();
+  });
+
+  it("redirects a legacy category page to development", async () => {
+    await expect(
+      BlogCategoryPaginationPage({
+        params: Promise.resolve({ slug: "project", page: "2" }),
+      }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(routeMocks.permanentRedirect).toHaveBeenCalledWith("/blog/development/page/2");
+    expect(routeMocks.loadBackendCategoryPostPage).not.toHaveBeenCalled();
   });
 
   it("maps an out-of-range empty page to notFound", async () => {

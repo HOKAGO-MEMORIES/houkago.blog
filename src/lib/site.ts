@@ -9,9 +9,8 @@ export const SEO_TIMEZONE_OFFSET = "+09:00";
 
 const CATEGORY_DESCRIPTIONS: Record<Category, string> = {
   algorithm: "백준을 비롯한 알고리즘 문제 풀이와 풀이 기록을 모아둔 카테고리입니다.",
-  project: "프로젝트 제작 기록과 구현 경험을 정리한 카테고리입니다.",
   cs: "컴퓨터공학 개념과 학습 기록을 정리한 카테고리입니다.",
-  blog: "개발 일기와 블로그 운영 기록, 구현 메모를 담는 카테고리입니다.",
+  development: "프로젝트 제작 과정과 개발 일기, 운영 경험을 함께 정리한 카테고리입니다.",
 };
 
 export function getCategoryDescription(category: Category) {

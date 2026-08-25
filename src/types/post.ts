@@ -1,1 +1,1 @@
-export type Category = "algorithm" | "project" | "cs" | "blog";
+export type Category = "algorithm" | "development" | "cs";
