@@ -18,6 +18,7 @@ export const projects = [
     description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
     category: "웹",
     group: "featured",
+    href: "https://exultant-piper-0b9.notion.site/ZANI-3c7f6cf893c581029fedf5da5f37f6e5?source=copy_link",
   },
   {
     id: "houkago-blog-backend",
@@ -124,4 +125,8 @@ export function getProjectDisplayCategory(project: Project) {
 
 export function getProjectPrimaryHref(project: Project) {
   return project.href;
+}
+
+export function isProjectGitHubLink(project: Project) {
+  return project.href?.startsWith("https://github.com/") ?? false;
 }

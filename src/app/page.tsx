@@ -7,6 +7,7 @@ import {
   featuredProjects,
   getProjectDisplayCategory,
   getProjectPrimaryHref,
+  isProjectGitHubLink,
 } from "@/data/projects";
 import { loadBackendPostPage } from "@/lib/backend-post-page-loader";
 import { getPostRoute } from "@/lib/post-navigation";
@@ -66,6 +67,7 @@ export default async function Home() {
         <div className="home-project-list">
           {featuredProjects.map((project, index) => {
             const href = getProjectPrimaryHref(project);
+            const isGitHubLink = isProjectGitHubLink(project);
             const content = (
               <>
                 <span className="home-project-number">
@@ -91,7 +93,11 @@ export default async function Home() {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${project.title} GitHub 저장소를 새 창에서 열기`}
+                aria-label={
+                  isGitHubLink
+                    ? `${project.title} GitHub 저장소를 새 창에서 열기`
+                    : `${project.title} 페이지를 새 창에서 열기`
+                }
                 className="home-project-row group"
               >
                 {content}

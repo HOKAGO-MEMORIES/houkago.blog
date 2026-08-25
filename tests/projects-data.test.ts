@@ -3,6 +3,7 @@ import {
   archiveProjects,
   featuredProjects,
   getProjectDisplayCategory,
+  isProjectGitHubLink,
   projects,
   projectGroups,
 } from "@/data/projects";
@@ -34,12 +35,15 @@ describe("project source of truth", () => {
   it("keeps project destinations explicit and external", () => {
     expect(
       projects.every((project) =>
-        !project.href || project.href.startsWith("https://github.com/"),
+        !project.href || project.href.startsWith("https://"),
       ),
     ).toBe(true);
-    expect(projects.filter((project) => !project.href).map((project) => project.id)).toEqual([
-      "zani",
-    ]);
+    expect(projects.every((project) => project.href)).toBe(true);
+    expect(
+      projects
+        .filter((project) => project.id !== "zani")
+        .every(isProjectGitHubLink),
+    ).toBe(true);
   });
 
   it("keeps the requested featured project content and links", () => {
@@ -49,7 +53,9 @@ describe("project source of truth", () => {
       title: "ZANI",
       description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
       category: "웹",
+      href: "https://exultant-piper-0b9.notion.site/ZANI-3c7f6cf893c581029fedf5da5f37f6e5?source=copy_link",
     });
+    expect(isProjectGitHubLink(zani)).toBe(false);
     expect(blogBackend).toMatchObject({
       title: "방과후 블로그 백엔드",
       href: "https://github.com/HOKAGO-MEMORIES/houkago.server",

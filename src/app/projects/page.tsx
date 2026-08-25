@@ -3,6 +3,7 @@ import {
   archiveProjects,
   featuredProjects,
   getProjectDisplayCategory,
+  isProjectGitHubLink,
   type Project,
 } from "@/data/projects";
 
@@ -16,6 +17,7 @@ function ProjectRow({
   compact?: boolean;
 }) {
   const className = compact ? "project-index-row is-archive" : "project-index-row";
+  const isGitHubLink = isProjectGitHubLink(project);
   const content = (
     <>
       <span className="project-index-number">
@@ -27,7 +29,7 @@ function ProjectRow({
       </div>
       <p>{project.description}</p>
       <span className="project-index-action">
-        GitHub에서 보기
+        {isGitHubLink ? "GitHub에서 보기" : "새 창에서 열기"}
         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
       </span>
     </>
@@ -47,7 +49,11 @@ function ProjectRow({
       href={project.href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${project.title} GitHub 저장소를 새 창에서 열기`}
+      aria-label={
+        isGitHubLink
+          ? `${project.title} GitHub 저장소를 새 창에서 열기`
+          : `${project.title} 페이지를 새 창에서 열기`
+      }
       className={className}
     >
       {content}
