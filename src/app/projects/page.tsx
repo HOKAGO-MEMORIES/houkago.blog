@@ -39,7 +39,7 @@ function ProjectRow({
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${project.title} ${link.label} GitHub 저장소를 새 창에서 열기`}
+              aria-label={`${project.title} ${link.label} ${link.kind === "website" ? "웹사이트" : "GitHub 저장소"}를 새 창에서 열기`}
               className="project-index-action"
             >
               {link.label}

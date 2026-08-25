@@ -37,7 +37,8 @@ describe("project source of truth", () => {
         project.links.every(
           (link) =>
             !link.href ||
-            link.href.startsWith("https://github.com/HOKAGO-MEMORIES/"),
+            (link.href.startsWith("https://") &&
+              (link.kind === "website" || link.href.startsWith("https://github.com/"))),
         ),
       ),
     ).toBe(true);
@@ -68,17 +69,60 @@ describe("project source of truth", () => {
     expect(algorithm.title).toBe("알고리즘 문제 풀이");
   });
 
-  it("keeps the v38 featured and archive display order", () => {
+  it("keeps the requested featured and archive display order", () => {
     expect(featuredProjects.map((project) => project.id)).toEqual([
       "zani",
       "houkago-blog",
       "boj-line123",
     ]);
     expect(archiveProjects.map((project) => project.id)).toEqual([
+      "rail-lens",
+      "salmanhae",
+      "tteumbugi-bot",
       "the-way-home",
       "discord-gacha-bot",
       "legacy-github-blog",
     ]);
+  });
+
+  it("keeps the requested archive project content and links", () => {
+    const [railLens, salmanhae, tteumbugi] = archiveProjects;
+
+    expect(railLens).toMatchObject({
+      title: "Rail Lens",
+      links: [
+        {
+          href: "https://github.com/HOKAGO-MEMORIES/Rail-Lens",
+        },
+      ],
+    });
+    expect(salmanhae).toMatchObject({
+      title: "살만해",
+      description: "AI 에이전트 기반 부동산 탐색 서비스입니다.",
+      links: [
+        {
+          href: "https://github.com/ssafy-salman/salmanhae",
+        },
+      ],
+    });
+    expect(tteumbugi).toMatchObject({
+      title: "뜸부기봇",
+      links: [
+        {
+          label: "프론트엔드",
+          href: "https://github.com/HOKAGO-MEMORIES/tteumbugi-bot",
+        },
+        {
+          label: "백엔드",
+          href: "https://github.com/HOKAGO-MEMORIES/djmax-song-recommender",
+        },
+        {
+          label: "V-ARCHIVE",
+          href: "https://v-archive.net/",
+          kind: "website",
+        },
+      ],
+    });
   });
 
   it("keeps source categories while simplifying featured display labels", () => {
