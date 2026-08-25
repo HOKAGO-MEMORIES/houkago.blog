@@ -15,11 +15,9 @@ function ProjectRow({
   index: number;
   compact?: boolean;
 }) {
-  return (
-    <article
-      id={project.id}
-      className={compact ? "project-index-row is-archive" : "project-index-row"}
-    >
+  const className = compact ? "project-index-row is-archive" : "project-index-row";
+  const content = (
+    <>
       <span className="project-index-number">
         {String(index).padStart(2, "0")}
       </span>
@@ -28,36 +26,32 @@ function ProjectRow({
         <span>{getProjectDisplayCategory(project)}</span>
       </div>
       <p>{project.description}</p>
-      <nav
-        className="project-index-actions"
-        aria-label={`${project.title} 관련 링크`}
-      >
-        {project.links.map((link) =>
-          link.href ? (
-            <a
-              key={link.label}
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${project.title} ${link.label} ${link.kind === "website" ? "웹사이트" : "GitHub 저장소"}를 새 창에서 열기`}
-              className="project-index-action"
-            >
-              {link.label}
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-          ) : (
-            <span
-              key={link.label}
-              className="project-index-action is-disabled"
-              aria-disabled="true"
-            >
-              {link.label}
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </span>
-          ),
-        )}
-      </nav>
-    </article>
+      <span className="project-index-action">
+        GitHub에서 보기
+        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+      </span>
+    </>
+  );
+
+  if (!project.href) {
+    return (
+      <div id={project.id} className={className} aria-disabled="true">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <a
+      id={project.id}
+      href={project.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${project.title} GitHub 저장소를 새 창에서 열기`}
+      className={className}
+    >
+      {content}
+    </a>
   );
 }
 

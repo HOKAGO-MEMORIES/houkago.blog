@@ -13,7 +13,7 @@ describe("project source of truth", () => {
       projects.length,
     );
     const hrefs = projects.flatMap((project) =>
-      project.links.flatMap((link) => (link.href ? [link.href] : [])),
+      project.href ? [project.href] : [],
     );
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
@@ -34,37 +34,25 @@ describe("project source of truth", () => {
   it("keeps project destinations explicit and external", () => {
     expect(
       projects.every((project) =>
-        project.links.every(
-          (link) =>
-            !link.href ||
-            (link.href.startsWith("https://") &&
-              (link.kind === "website" || link.href.startsWith("https://github.com/"))),
-        ),
+        !project.href || project.href.startsWith("https://github.com/"),
       ),
     ).toBe(true);
+    expect(projects.filter((project) => !project.href).map((project) => project.id)).toEqual([
+      "zani",
+    ]);
   });
 
   it("keeps the requested featured project content and links", () => {
-    const [zani, blog, algorithm] = featuredProjects;
+    const [zani, blogBackend, algorithm] = featuredProjects;
 
     expect(zani).toMatchObject({
       title: "ZANI",
       description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
-      links: [{ label: "GitHub" }],
+      category: "웹",
     });
-    expect(blog).toMatchObject({
-      title: "방과후 블로그",
-      description: "지금 보고 있는 블로그입니다.",
-      links: [
-        {
-          label: "프론트엔드",
-          href: "https://github.com/HOKAGO-MEMORIES/houkago.blog",
-        },
-        {
-          label: "백엔드",
-          href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
-        },
-      ],
+    expect(blogBackend).toMatchObject({
+      title: "방과후 블로그 백엔드",
+      href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
     });
     expect(algorithm.title).toBe("알고리즘 문제 풀이");
   });
@@ -72,13 +60,15 @@ describe("project source of truth", () => {
   it("keeps the requested featured and archive display order", () => {
     expect(featuredProjects.map((project) => project.id)).toEqual([
       "zani",
-      "houkago-blog",
+      "houkago-blog-backend",
       "boj-line123",
     ]);
     expect(archiveProjects.map((project) => project.id)).toEqual([
+      "houkago-blog-frontend",
       "rail-lens",
       "salmanhae",
-      "tteumbugi-bot",
+      "tteumbugi-bot-frontend",
+      "tteumbugi-bot-backend",
       "the-way-home",
       "discord-gacha-bot",
       "legacy-github-blog",
@@ -86,53 +76,48 @@ describe("project source of truth", () => {
   });
 
   it("keeps the requested archive project content and links", () => {
-    const [railLens, salmanhae, tteumbugi] = archiveProjects;
+    const [blogFrontend, railLens, salmanhae, tteumbugiFrontend, tteumbugiBackend] =
+      archiveProjects;
 
+    expect(blogFrontend).toMatchObject({
+      title: "방과후 블로그 프론트엔드",
+      href: "https://github.com/HOKAGO-MEMORIES/houkago.blog",
+    });
     expect(railLens).toMatchObject({
       title: "Rail Lens",
-      links: [
-        {
-          href: "https://github.com/HOKAGO-MEMORIES/Rail-Lens",
-        },
-      ],
+      category: "AI",
+      href: "https://github.com/HOKAGO-MEMORIES/Rail-Lens",
     });
     expect(salmanhae).toMatchObject({
       title: "살만해",
-      description: "AI 에이전트 기반 부동산 탐색 서비스입니다.",
-      links: [
-        {
-          href: "https://github.com/ssafy-salman/salmanhae",
-        },
-      ],
+      description:
+        "자연어로 매물 추천, 실거래가 조회, 법률 상담을 한곳에서 해결하는 AI 에이전트 부동산 서비스입니다.",
+      category: "웹",
+      href: "https://github.com/ssafy-salman/salmanhae",
     });
-    expect(tteumbugi).toMatchObject({
-      title: "뜸부기봇",
-      links: [
-        {
-          label: "프론트엔드",
-          href: "https://github.com/HOKAGO-MEMORIES/tteumbugi-bot",
-        },
-        {
-          label: "백엔드",
-          href: "https://github.com/HOKAGO-MEMORIES/djmax-song-recommender",
-        },
-        {
-          label: "V-ARCHIVE",
-          href: "https://v-archive.net/",
-          kind: "website",
-        },
-      ],
+    expect(tteumbugiFrontend).toMatchObject({
+      title: "뜸부기봇 프론트엔드",
+      description:
+        "DJMAX 성과를 분석해서 성과 향상에 적합한 곡을 추천하는 서비스 입니다.",
+      category: "웹",
+      href: "https://github.com/HOKAGO-MEMORIES/tteumbugi-bot",
     });
+    expect(tteumbugiBackend).toMatchObject({
+      title: "뜸부기봇 백엔드",
+      category: "웹",
+      href: "https://github.com/HOKAGO-MEMORIES/djmax-song-recommender",
+    });
+    expect(JSON.stringify(projects)).not.toContain("v-archive.net");
   });
 
   it("keeps source categories while simplifying featured display labels", () => {
     expect(featuredProjects.map((project) => project.category)).toEqual([
-      "AI / 교육",
+      "웹",
       "웹",
       "알고리즘",
     ]);
     expect(featuredProjects.map(getProjectDisplayCategory)).toEqual([
-      "AI",
+      "웹",
       "웹",
       "알고리즘",
     ]);
