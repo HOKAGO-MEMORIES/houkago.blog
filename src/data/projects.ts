@@ -13,6 +13,14 @@ export type Project = Readonly<{
 
 export const projects = [
   {
+    id: "n-pick",
+    title: "N-Pick",
+    description: "AI 기반 뉴스 영상 아카이빙 자동화 및 검색 보조 시스템",
+    category: "웹",
+    group: "featured",
+    href: "https://exultant-piper-0b9.notion.site/N-Pick-3e9f6cf893c5812eb61bfd5f1044b13e",
+  },
+  {
     id: "zani",
     title: "ZANI",
     description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
@@ -33,7 +41,7 @@ export const projects = [
     title: "알고리즘 문제 풀이",
     description: "풀어낸 알고리즘 문제와 풀이 코드를 차곡차곡 모았습니다.",
     category: "알고리즘",
-    group: "featured",
+    group: "archive",
     href: "https://github.com/HOKAGO-MEMORIES/BOJ-line123",
   },
   {

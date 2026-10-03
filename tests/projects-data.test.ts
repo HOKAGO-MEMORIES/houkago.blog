@@ -41,13 +41,21 @@ describe("project source of truth", () => {
     expect(projects.every((project) => project.href)).toBe(true);
     expect(
       projects
-        .filter((project) => project.id !== "zani")
+        .filter((project) => project.id !== "zani" && project.id !== "n-pick")
         .every(isProjectGitHubLink),
     ).toBe(true);
   });
 
   it("keeps the requested featured project content and links", () => {
-    const [zani, blogBackend, algorithm] = featuredProjects;
+    const [nPick, zani, blogBackend] = featuredProjects;
+
+    expect(nPick).toMatchObject({
+      title: "N-Pick",
+      description: "AI 기반 뉴스 영상 아카이빙 자동화 및 검색 보조 시스템",
+      category: "웹",
+      href: "https://exultant-piper-0b9.notion.site/N-Pick-3e9f6cf893c5812eb61bfd5f1044b13e",
+    });
+    expect(isProjectGitHubLink(nPick)).toBe(false);
 
     expect(zani).toMatchObject({
       title: "ZANI",
@@ -60,16 +68,16 @@ describe("project source of truth", () => {
       title: "방과후 블로그 백엔드",
       href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
     });
-    expect(algorithm.title).toBe("알고리즘 문제 풀이");
   });
 
   it("keeps the requested featured and archive display order", () => {
     expect(featuredProjects.map((project) => project.id)).toEqual([
+      "n-pick",
       "zani",
       "houkago-blog-backend",
-      "boj-line123",
     ]);
     expect(archiveProjects.map((project) => project.id)).toEqual([
+      "boj-line123",
       "houkago-blog-frontend",
       "rail-lens",
       "salmanhae",
@@ -82,8 +90,20 @@ describe("project source of truth", () => {
   });
 
   it("keeps the requested archive project content and links", () => {
-    const [blogFrontend, railLens, salmanhae, tteumbugiFrontend, tteumbugiBackend] =
-      archiveProjects;
+    const [
+      algorithm,
+      blogFrontend,
+      railLens,
+      salmanhae,
+      tteumbugiFrontend,
+      tteumbugiBackend,
+    ] = archiveProjects;
+
+    expect(algorithm).toMatchObject({
+      title: "알고리즘 문제 풀이",
+      category: "알고리즘",
+      href: "https://github.com/HOKAGO-MEMORIES/BOJ-line123",
+    });
 
     expect(blogFrontend).toMatchObject({
       title: "방과후 블로그 프론트엔드",
@@ -120,12 +140,12 @@ describe("project source of truth", () => {
     expect(featuredProjects.map((project) => project.category)).toEqual([
       "웹",
       "웹",
-      "알고리즘",
+      "웹",
     ]);
     expect(featuredProjects.map(getProjectDisplayCategory)).toEqual([
       "웹",
       "웹",
-      "알고리즘",
+      "웹",
     ]);
     expect(archiveProjects.map(getProjectDisplayCategory)).toEqual(
       archiveProjects.map((project) => project.category),
