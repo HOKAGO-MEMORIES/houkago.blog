@@ -39,19 +39,25 @@ describe("project source of truth", () => {
       ),
     ).toBe(true);
     expect(projects.every((project) => project.href)).toBe(true);
-    expect(
-      projects
-        .filter((project) => project.id !== "zani" && project.id !== "n-pick")
-        .every(isProjectGitHubLink),
-    ).toBe(true);
+    expect(archiveProjects.every(isProjectGitHubLink)).toBe(true);
   });
 
   it("keeps the requested featured project content and links", () => {
-    const [nPick, zani, blogBackend] = featuredProjects;
+    const [glocare, nPick, zani, blogBackend] = featuredProjects;
+
+    expect(glocare).toMatchObject({
+      title: "글로케어 리뉴얼",
+      description:
+        "외국인 유학생의 교육·취업을 돕는 서비스에서 환불 응답이 끊겨도 직원이 취소 내역을 조회할 수 있게 했습니다.",
+      category: "웹",
+      href: "https://exultant-piper-0b9.notion.site/423f6cf893c5806382cce750208bb50a",
+    });
+    expect(isProjectGitHubLink(glocare)).toBe(false);
 
     expect(nPick).toMatchObject({
       title: "N-Pick",
-      description: "AI 기반 뉴스 영상 아카이빙 자동화 및 검색 보조 시스템",
+      description:
+        "뉴스 영상 검색 서비스에서 이전 작업자의 늦은 응답이 새 분석 결과를 덮어쓰지 않게 했습니다.",
       category: "웹",
       href: "https://exultant-piper-0b9.notion.site/N-Pick-3e9f6cf893c5812eb61bfd5f1044b13e",
     });
@@ -59,19 +65,25 @@ describe("project source of truth", () => {
 
     expect(zani).toMatchObject({
       title: "ZANI",
-      description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
+      description:
+        "실시간 강의 플랫폼에서 녹음 전사가 중단되면 남은 구간만 이어서 처리하도록 했습니다.",
       category: "웹",
       href: "https://exultant-piper-0b9.notion.site/ZANI-3c7f6cf893c581029fedf5da5f37f6e5?source=copy_link",
     });
     expect(isProjectGitHubLink(zani)).toBe(false);
     expect(blogBackend).toMatchObject({
       title: "방과후 블로그 백엔드",
+      description:
+        "개인 기술 블로그에서 글 발행과 사이트 배포를 분리하고, 중단된 발행은 처리 기록을 바탕으로 복구할 수 있게 했습니다.",
+      category: "웹",
       href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
     });
+    expect(isProjectGitHubLink(blogBackend)).toBe(true);
   });
 
   it("keeps the requested featured and archive display order", () => {
     expect(featuredProjects.map((project) => project.id)).toEqual([
+      "glocare-renewal",
       "n-pick",
       "zani",
       "houkago-blog-backend",
@@ -137,16 +149,13 @@ describe("project source of truth", () => {
   });
 
   it("keeps source categories while simplifying featured display labels", () => {
-    expect(featuredProjects.map((project) => project.category)).toEqual([
-      "웹",
-      "웹",
-      "웹",
-    ]);
-    expect(featuredProjects.map(getProjectDisplayCategory)).toEqual([
-      "웹",
-      "웹",
-      "웹",
-    ]);
+    const featuredCategories = ["웹", "웹", "웹", "웹"];
+    expect(featuredProjects.map((project) => project.category)).toEqual(
+      featuredCategories,
+    );
+    expect(featuredProjects.map(getProjectDisplayCategory)).toEqual(
+      featuredCategories,
+    );
     expect(archiveProjects.map(getProjectDisplayCategory)).toEqual(
       archiveProjects.map((project) => project.category),
     );

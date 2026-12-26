@@ -13,9 +13,19 @@ export type Project = Readonly<{
 
 export const projects = [
   {
+    id: "glocare-renewal",
+    title: "글로케어 리뉴얼",
+    description:
+      "외국인 유학생의 교육·취업을 돕는 서비스에서 환불 응답이 끊겨도 직원이 취소 내역을 조회할 수 있게 했습니다.",
+    category: "웹",
+    group: "featured",
+    href: "https://exultant-piper-0b9.notion.site/423f6cf893c5806382cce750208bb50a",
+  },
+  {
     id: "n-pick",
     title: "N-Pick",
-    description: "AI 기반 뉴스 영상 아카이빙 자동화 및 검색 보조 시스템",
+    description:
+      "뉴스 영상 검색 서비스에서 이전 작업자의 늦은 응답이 새 분석 결과를 덮어쓰지 않게 했습니다.",
     category: "웹",
     group: "featured",
     href: "https://exultant-piper-0b9.notion.site/N-Pick-3e9f6cf893c5812eb61bfd5f1044b13e",
@@ -23,7 +33,8 @@ export const projects = [
   {
     id: "zani",
     title: "ZANI",
-    description: "실시간 집중도 분석 및 개인화 리포트를 제공하는 AI 기반 강의 플랫폼",
+    description:
+      "실시간 강의 플랫폼에서 녹음 전사가 중단되면 남은 구간만 이어서 처리하도록 했습니다.",
     category: "웹",
     group: "featured",
     href: "https://exultant-piper-0b9.notion.site/ZANI-3c7f6cf893c581029fedf5da5f37f6e5?source=copy_link",
@@ -31,7 +42,8 @@ export const projects = [
   {
     id: "houkago-blog-backend",
     title: "방과후 블로그 백엔드",
-    description: "콘텐츠 동기화와 공개 API를 담당하는 방과후 블로그의 백엔드입니다.",
+    description:
+      "개인 기술 블로그에서 글 발행과 사이트 배포를 분리하고, 중단된 발행은 처리 기록을 바탕으로 복구할 수 있게 했습니다.",
     category: "웹",
     group: "featured",
     href: "https://github.com/HOKAGO-MEMORIES/houkago.server",
