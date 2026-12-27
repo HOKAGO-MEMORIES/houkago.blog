@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const routeMocks = vi.hoisted(() => ({
   connection: vi.fn(),
   loadBackendPostPage: vi.fn(),
+  loadBackendFeaturedPost: vi.fn(),
   loadBackendCategoryHighlights: vi.fn(),
 }));
 
@@ -16,6 +17,10 @@ vi.mock("@/lib/backend-post-page-loader", () => ({
 
 vi.mock("@/lib/backend-category-highlights-loader", () => ({
   loadBackendCategoryHighlights: routeMocks.loadBackendCategoryHighlights,
+}));
+
+vi.mock("@/lib/backend-featured-post-loader", () => ({
+  loadBackendFeaturedPost: routeMocks.loadBackendFeaturedPost,
 }));
 
 import BlogPage from "@/app/blog/page";
@@ -52,11 +57,12 @@ beforeEach(() => {
     empty: false,
     outOfRange: false,
   });
+  routeMocks.loadBackendFeaturedPost.mockResolvedValue(featuredPost);
   routeMocks.loadBackendCategoryHighlights.mockResolvedValue([]);
 });
 
 describe("blog listing route", () => {
-  it("uses only the current backend page for the lead post and avoids a duplicate archive row", async () => {
+  it("deduplicates the global featured post from the first archive page", async () => {
     const result = await BlogPage();
 
     expect(routeMocks.connection).toHaveBeenCalledOnce();
@@ -71,7 +77,22 @@ describe("blog listing route", () => {
     expect(result.props.totalItems).toBe(27);
   });
 
-  it("does not promote the first post when the backend page has no featured post", async () => {
+  it("keeps the latest featured post visible after it leaves page one", async () => {
+    routeMocks.loadBackendPostPage.mockResolvedValue({
+      posts: [regularPost],
+      currentPage: 1,
+      totalPages: 2,
+      totalItems: 26,
+    });
+    const result = await BlogPage();
+    expect(routeMocks.loadBackendFeaturedPost).toHaveBeenCalledOnce();
+    expect(result.props.featuredPost).toEqual(featuredPost);
+    expect(result.props.posts).toEqual([regularPost]);
+    expect(result.props.totalItems).toBe(26);
+  });
+
+  it("does not promote a regular post when there is no featured post", async () => {
+    routeMocks.loadBackendFeaturedPost.mockResolvedValue(undefined);
     routeMocks.loadBackendPostPage.mockResolvedValue({
       posts: [regularPost],
       currentPage: 1,

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -9,19 +10,12 @@ import {
   getProjectPrimaryHref,
   isProjectGitHubLink,
 } from "@/data/projects";
-import { loadBackendPostPage } from "@/lib/backend-post-page-loader";
-import { getPostRoute } from "@/lib/post-navigation";
+import RecentPosts, { RecentPostsMessage } from "@/app/components/recent-posts";
 
 export const revalidate = 300;
 
 export default async function Home() {
   await connection();
-
-  const recentPostPage = await loadBackendPostPage({
-    frontendPage: 1,
-    pageSize: 3,
-  });
-  const [leadPost, ...secondaryPosts] = recentPostPage.posts;
 
   return (
     <HomePanelNavigator>
@@ -129,55 +123,9 @@ export default async function Home() {
           </Link>
         </header>
 
-        {leadPost ? (
-          <div className="home-notes-grid">
-            <Link
-              href={getPostRoute(leadPost)}
-              prefetch={false}
-              className="home-note-lead group"
-            >
-              <div className="home-note-meta">
-                <span>{leadPost.category}</span>
-                <time dateTime={leadPost.date}>{leadPost.date}</time>
-              </div>
-              <h3>{leadPost.title}</h3>
-              <p>{leadPost.description}</p>
-              <span className="home-read-label">
-                글 읽기
-                <ArrowRight
-                  className="h-4 w-4 transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1"
-                  aria-hidden="true"
-                />
-              </span>
-            </Link>
-
-            <div className="grid min-w-0 grid-rows-2">
-              {secondaryPosts.map((post) => (
-                <Link
-                  key={post.slug}
-                  href={getPostRoute(post)}
-                  prefetch={false}
-                  className="home-note-secondary group"
-                >
-                  <div className="home-note-meta">
-                    <span>{post.category}</span>
-                    <time dateTime={post.date}>{post.date}</time>
-                  </div>
-                  <h3>{post.title}</h3>
-                  <p>{post.description}</p>
-                  <ArrowRight
-                    className="absolute bottom-5 right-5 h-4 w-4 transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <p className="border-y border-[oklch(var(--border-strong))] py-12 text-sm text-muted-foreground">
-            공개된 최근 글이 아직 없습니다.
-          </p>
-        )}
+        <Suspense fallback={<RecentPostsMessage>최근 글을 불러오는 중입니다.</RecentPostsMessage>}>
+          <RecentPosts />
+        </Suspense>
       </section>
     </HomePanelNavigator>
   );

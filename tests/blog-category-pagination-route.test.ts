@@ -20,22 +20,6 @@ vi.mock("@/lib/backend-category-highlights-loader", () => ({
   loadBackendCategoryHighlights: routeMocks.loadBackendCategoryHighlights,
 }));
 
-vi.mock("@/lib/post-navigation", () => ({
-  BLOG_CATEGORIES: ["algorithm", "cs", "development"],
-  getCategoryPageRoute: (category: string, page: number) =>
-    page <= 1 ? `/blog/${category}` : `/blog/${category}/page/${page}`,
-  getCategoryDisplayLabel: (category: string) => category,
-  getCategoryRoute: (category: string) => `/blog/${category}`,
-  getPostRoute: (post: { slug: string }) => `/blog/${post.slug}`,
-  isLegacyCategorySegment: (segment: string) => ["project", "blog"].includes(segment),
-  resolveCategorySegment: (segment: string) =>
-    ["project", "blog"].includes(segment)
-      ? "development"
-      : ["algorithm", "cs", "development"].includes(segment)
-        ? segment
-        : null,
-}));
-
 import BlogCategoryPaginationPage from "@/app/blog/[slug]/page/[page]/page";
 
 function categoryPage(overrides = {}) {
@@ -149,6 +133,7 @@ describe("blog category pagination route", () => {
     ["algorithm", "0"],
     ["algorithm", "1.5"],
     ["algorithm", "abc"],
+    ["algorithm", "85899347"],
     ["unknown", "2"],
   ])("rejects invalid category pagination %s/%s before loading", async (slug, page) => {
     await expect(

@@ -6,7 +6,7 @@ describe("post sitemap", () => {
   it("contains stable public routes and only the posts supplied by the public Backend API", async () => {
     const loadPosts = vi.fn<BackendSitemapPostLoader>().mockResolvedValue([
       { slug: "published-post", lastModified: "2026-08-17" },
-      { slug: "slug with spaces", lastModified: "2026-08-16" },
+      { slug: "guide-한글", lastModified: "2026-08-16" },
     ]);
 
     const sitemap = await buildPostSitemap(loadPosts);
@@ -20,7 +20,7 @@ describe("post sitemap", () => {
         lastModified: "2026-08-17",
       },
       {
-        url: "https://houkago.moe/blog/slug%20with%20spaces",
+        url: "https://houkago.moe/blog/guide-%ED%95%9C%EA%B8%80",
         lastModified: "2026-08-16",
       },
     ]);

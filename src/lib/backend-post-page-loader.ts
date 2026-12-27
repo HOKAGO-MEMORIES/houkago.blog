@@ -12,6 +12,8 @@ import {
   type FrontendPostPage,
 } from "@/lib/backend-post-adapter";
 import type { BackendPostPage } from "@/types/backend-post";
+import { POSTS_PER_PAGE } from "@/lib/post-navigation";
+import { isValidBackendPage } from "@/lib/post-pagination";
 
 export type BackendPostPageFetcher = (
   input: FetchPostPageInput,
@@ -52,5 +54,5 @@ export function parsePaginatedBlogPageParam(value: string): number | null {
   }
 
   const page = Number(value);
-  return Number.isSafeInteger(page) ? page : null;
+  return isValidBackendPage(page - 1, POSTS_PER_PAGE) ? page : null;
 }

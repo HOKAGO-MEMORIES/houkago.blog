@@ -34,8 +34,26 @@ export function isLegacyCategorySegment(segment: string) {
   );
 }
 
+export function isPostSlug(value: string) {
+  return (
+    /^[\p{L}\p{N}\p{M}._-]{1,200}$/u.test(value) &&
+    value !== "." &&
+    value !== ".." &&
+    resolveCategorySegment(value.toLowerCase()) === null
+  );
+}
+
+export function parsePostSlugRouteParam(value: string): string | null {
+  try {
+    const slug = decodeURIComponent(value).normalize("NFC");
+    return isPostSlug(slug) ? slug : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getPostRoute(post: { readonly slug: string }) {
-  return `/blog/${post.slug}`;
+  return `/blog/${encodeURIComponent(post.slug)}`;
 }
 
 export function getArchiveRoute(page = 1) {

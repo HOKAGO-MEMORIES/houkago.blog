@@ -8,13 +8,15 @@ import type {
   BackendPostPage,
   BackendSort,
 } from "@/types/backend-post";
+import { isPostSlug } from "@/lib/post-navigation";
+import { isValidBackendPage, MAX_BACKEND_PAGE_SIZE } from "@/lib/post-pagination";
 import { BACKEND_POSTS_CACHE_TAG } from "@/lib/backend-post-cache";
 import { MAX_POST_SEARCH_QUERY_LENGTH } from "@/lib/post-search-contract";
 
 export { MAX_POST_SEARCH_QUERY_LENGTH } from "@/lib/post-search-contract";
 
 const API_BASE_URL_ENV = "HOUKAGO_API_BASE_URL";
-const MAX_PAGE_SIZE = 50;
+export const POST_REQUEST_TIMEOUT_MS = 5_000;
 
 export const DEFAULT_POST_REVALIDATE_SECONDS = 300;
 
@@ -89,6 +91,13 @@ export class BackendPostApiError extends Error {
   }
 }
 
+export class BackendPostTimeoutError extends BackendPostApiError {
+  constructor(endpoint: string) {
+    super(`Backend post API timed out at ${endpoint}.`, endpoint);
+    this.name = "BackendPostTimeoutError";
+  }
+}
+
 export class BackendPostHttpError extends BackendPostApiError {
   readonly status: number;
 
@@ -129,8 +138,12 @@ export function createBackendPostApiClient({
 
   return {
     async fetchPostPage(input, options) {
-      validateBackendPage(input.page);
-      validatePageSize(input.size);
+      if (!isValidBackendPage(input.page, input.size)) {
+        if (!Number.isInteger(input.size) || input.size < 1 || input.size > MAX_BACKEND_PAGE_SIZE) {
+          throw new BackendPostInputError(`Page size must be between 1 and ${MAX_BACKEND_PAGE_SIZE}.`);
+        }
+        throw new BackendPostInputError("Backend page is invalid or exceeds the maximum offset.");
+      }
       validateCategory(input.category);
       validateTag(input.tag);
       const searchQuery = normalizeSearchQuery(input.q);
@@ -155,56 +168,21 @@ export function createBackendPostApiClient({
       }
       url.search = searchParams.toString();
 
-      const requestOptions = searchQuery !== undefined && options === undefined
-        ? { cache: "no-store" as const }
-        : options;
-      const fetchStartedAt = performance.now();
-      const response = await request(fetchImpl, url, endpoint, requestOptions);
-      const backendFetchMs = performance.now() - fetchStartedAt;
-      ensureSuccessfulResponse(response, endpoint);
-
-      const jsonStartedAt = performance.now();
-      const json = await parseJson(response, endpoint);
-      const jsonParseMs = performance.now() - jsonStartedAt;
-
-      const validationStartedAt = performance.now();
-      const page = parseBackendPostPage(json);
-      const contractValidationMs = performance.now() - validationStartedAt;
-      requestOptions?.onTiming?.({
-        backendFetchMs,
-        jsonParseMs,
-        contractValidationMs,
-      });
-      return page;
+      const requestOptions = searchQuery === undefined
+        ? options
+        : { ...options, cache: "no-store" as const, revalidate: undefined };
+      return requestJson(fetchImpl, url, endpoint, parseBackendPostPage, requestOptions);
     },
 
     async fetchPostDetail(slug, options) {
-      const normalizedSlug = validateSlug(slug);
-      const endpoint = `/api/posts/${encodeURIComponent(normalizedSlug)}`;
-      const url = new URL(`api/posts/${encodeURIComponent(normalizedSlug)}`, normalizedBaseUrl);
-      const fetchStartedAt = performance.now();
-      const response = await request(fetchImpl, url, endpoint, options);
-      const backendFetchMs = performance.now() - fetchStartedAt;
-
-      if (response.status === 404) {
-        return null;
+      if (typeof slug !== "string" || !isPostSlug(slug)) {
+        throw new BackendPostInputError("Invalid post slug.");
       }
-
-      ensureSuccessfulResponse(response, endpoint);
-
-      const jsonStartedAt = performance.now();
-      const json = await parseJson(response, endpoint);
-      const jsonParseMs = performance.now() - jsonStartedAt;
-
-      const validationStartedAt = performance.now();
-      const detail = parseBackendPostDetail(json);
-      const contractValidationMs = performance.now() - validationStartedAt;
-      options?.onTiming?.({
-        backendFetchMs,
-        jsonParseMs,
-        contractValidationMs,
-      });
-      return detail;
+      const endpoint = `/api/posts/${encodeURIComponent(slug)}`;
+      const url = new URL(endpoint.slice(1), normalizedBaseUrl);
+      return requestJson<BackendPostDetail | null>(
+        fetchImpl, url, endpoint, parseBackendPostDetail, options, () => null,
+      );
     },
   };
 }
@@ -272,20 +250,63 @@ function normalizeBaseUrl(value: string) {
   return url;
 }
 
-async function request(
+async function requestJson<T>(
   fetchImpl: BackendPostFetch,
   url: URL,
   endpoint: string,
+  parse: (json: unknown) => T,
   options?: BackendPostRequestOptions,
-) {
-  const requestInit = createRequestInit(options);
+  onNotFound?: () => T,
+): Promise<T> {
+  const init = createRequestInit(options);
+  const timeout = AbortSignal.timeout(POST_REQUEST_TIMEOUT_MS);
+  const signal = options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
 
+  // The same deadline covers waiting for headers and consuming the response body.
+  const startedAt = performance.now();
+  let json: unknown;
+  let receivedAt: number;
   try {
-    return await fetchImpl(url, requestInit);
+    const response = await withCancellation(signal, () => fetchImpl(url, { ...init, signal }));
+    receivedAt = performance.now();
+    if (response.status === 404 && onNotFound) {
+      return onNotFound();
+    }
+    ensureSuccessfulResponse(response, endpoint);
+    json = await withCancellation(signal, () => parseJson(response, endpoint));
   } catch (error) {
+    if (signal.aborted && timeout.aborted && signal.reason === timeout.reason) {
+      throw new BackendPostTimeoutError(endpoint);
+    }
+    if (!signal.aborted && error instanceof BackendPostApiError) {
+      throw error;
+    }
     throw new BackendPostApiError(`Backend post API request failed at ${endpoint}.`, endpoint, {
-      cause: error,
+      cause: signal.aborted ? signal.reason : error,
     });
+  }
+
+  const parsedAt = performance.now();
+  const data = parse(json);
+  options?.onTiming?.({
+    backendFetchMs: receivedAt - startedAt,
+    jsonParseMs: parsedAt - receivedAt,
+    contractValidationMs: performance.now() - parsedAt,
+  });
+  return data;
+}
+
+// Next can detach the fetch signal during cache revalidation. Bound the caller's
+// wait independently while still passing the signal to cancellable transports.
+async function withCancellation<T>(signal: AbortSignal, operation: () => Promise<T>) {
+  signal.throwIfAborted();
+  const { promise, reject } = Promise.withResolvers<never>();
+  const onAbort = () => reject(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    return await Promise.race([operation(), promise]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
   }
 }
 
@@ -302,7 +323,6 @@ function createRequestInit(options?: BackendPostRequestOptions): NextFetchReques
     headers: {
       Accept: "application/json",
     },
-    signal: options?.signal,
   };
 
   if (options?.cache !== undefined) {
@@ -353,7 +373,7 @@ function parseBackendPostPage(value: unknown): BackendPostPage {
 function parseBackendPostListItem(value: unknown, path: string): BackendPostListItem {
   const object = readObject(value, path);
   return {
-    slug: readString(object.slug, `${path}.slug`),
+    slug: readSlug(object.slug, `${path}.slug`),
     title: readString(object.title, `${path}.title`),
     description: readString(object.description, `${path}.description`),
     category: readString(object.category, `${path}.category`),
@@ -395,7 +415,7 @@ function parseNullableBackendPostNavigationItem(
   }
   const object = readObject(value, path);
   return {
-    slug: readString(object.slug, `${path}.slug`),
+    slug: readSlug(object.slug, `${path}.slug`),
     title: readString(object.title, `${path}.title`),
     postDate: readString(object.postDate, `${path}.postDate`),
   };
@@ -443,6 +463,14 @@ function readString(value: unknown, path: string) {
   return value;
 }
 
+function readSlug(value: unknown, path: string) {
+  const slug = readString(value, path);
+  if (!isPostSlug(slug)) {
+    throw new BackendPostContractError(path);
+  }
+  return slug;
+}
+
 function readNullableString(value: unknown, path: string) {
   if (value === null) {
     return null;
@@ -466,18 +494,6 @@ function readNonNegativeInteger(value: unknown, path: string) {
 
 function readStringArray(value: unknown, path: string) {
   return readArray(value, path).map((item, index) => readString(item, `${path}[${index}]`));
-}
-
-function validateBackendPage(page: number) {
-  if (!Number.isInteger(page) || page < 0) {
-    throw new BackendPostInputError("Backend page must be a non-negative integer.");
-  }
-}
-
-function validatePageSize(size: number) {
-  if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) {
-    throw new BackendPostInputError(`Page size must be an integer between 1 and ${MAX_PAGE_SIZE}.`);
-  }
 }
 
 function validateCategory(category: string | undefined) {
@@ -507,13 +523,6 @@ function normalizeSearchQuery(query: string | undefined) {
     );
   }
   return normalized;
-}
-
-function validateSlug(slug: string) {
-  if (typeof slug !== "string" || !slug.trim()) {
-    throw new BackendPostInputError("Post slug must not be blank.");
-  }
-  return slug.trim();
 }
 
 function validateRevalidate(value: number | false) {

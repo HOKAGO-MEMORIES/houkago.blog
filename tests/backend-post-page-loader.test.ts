@@ -159,9 +159,10 @@ describe("backend post page loader", () => {
 describe("paginated blog page param parser", () => {
   it("parses a positive integer page", () => {
     expect(parsePaginatedBlogPageParam("2")).toBe(2);
+    expect(parsePaginatedBlogPageParam("85899346")).toBe(85_899_346);
   });
 
-  it.each(["0", "-1", "1.5", "abc", "", "9007199254740992"])(
+  it.each(["0", "-1", "1.5", "abc", "", "85899347", "9007199254740992"])(
     "rejects invalid page param %s",
     (value) => {
       expect(parsePaginatedBlogPageParam(value)).toBeNull();

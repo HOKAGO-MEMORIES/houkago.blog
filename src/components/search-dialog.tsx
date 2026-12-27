@@ -10,7 +10,7 @@ import {
   MAX_POST_SEARCH_QUERY_LENGTH,
   SEARCH_DEBOUNCE_MS,
 } from "@/lib/post-search-contract";
-import { getCategoryDisplayLabel } from "@/lib/post-navigation";
+import { getCategoryDisplayLabel, getPostRoute } from "@/lib/post-navigation";
 import { fetchSearchResults } from "@/lib/search-client";
 
 type SearchState =
@@ -145,7 +145,7 @@ export default function SearchDialog() {
                     {searchState.response.items.map((post) => (
                       <li key={post.slug}>
                         <Link
-                          href={`/blog/${post.slug}`}
+                          href={getPostRoute(post)}
                           onClick={() => setOpen(false)}
                           className="search-dialog-result-row"
                         >

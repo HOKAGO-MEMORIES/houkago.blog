@@ -5,6 +5,7 @@ import {
   BackendPostConfigurationError,
   BackendPostContractError,
   BackendPostHttpError,
+  BackendPostTimeoutError,
 } from "@/lib/backend-post-api";
 import { MAX_POST_SEARCH_QUERY_LENGTH } from "@/lib/post-search-contract";
 import {
@@ -135,6 +136,8 @@ describe("same-origin search route", () => {
     `${ENDPOINT}?q=`,
     `${ENDPOINT}?q=%20%20%20`,
     `${ENDPOINT}?q=valid&page=-1`,
+    `${ENDPOINT}?q=valid&page=2147483648&size=1`,
+    `${ENDPOINT}?q=valid&page=42949673&size=50`,
     `${ENDPOINT}?q=valid&page=1.5`,
     `${ENDPOINT}?q=valid&size=0`,
     `${ENDPOINT}?q=valid&size=51`,
@@ -157,6 +160,7 @@ describe("same-origin search route", () => {
 
   it.each([
     [new BackendPostHttpError(400, "/api/posts"), 400],
+    [new BackendPostTimeoutError("/api/posts"), 504],
     [new BackendPostHttpError(429, "/api/posts"), 429],
     [new BackendPostHttpError(503, "/api/posts"), 502],
     [new BackendPostApiError("network failure", "/api/posts"), 502],

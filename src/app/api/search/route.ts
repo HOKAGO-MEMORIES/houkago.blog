@@ -3,6 +3,7 @@ import {
   BackendPostConfigurationError,
   BackendPostContractError,
   BackendPostHttpError,
+  BackendPostTimeoutError,
   fetchPostPage,
   type BackendPostRequestTiming,
 } from "@/lib/backend-post-api";
@@ -12,8 +13,7 @@ import {
   SEARCH_RESULT_PAGE_SIZE,
 } from "@/lib/post-search-contract";
 import type { SearchResponse } from "@/types/search";
-
-const MAX_BACKEND_PAGE_SIZE = 50;
+import { isValidBackendPage, MAX_BACKEND_PAGE_SIZE } from "@/lib/post-pagination";
 
 export const runtime = "nodejs";
 
@@ -38,7 +38,7 @@ export async function GET(request: Request) {
     1,
     MAX_BACKEND_PAGE_SIZE,
   );
-  if (page === null || size === null) {
+  if (page === null || size === null || !isValidBackendPage(page, size)) {
     return jsonError("Invalid search pagination.", 400);
   }
 
@@ -80,6 +80,9 @@ export async function GET(request: Request) {
       headers: successHeaders(requestTiming, adapterMs, totalMs),
     });
   } catch (error) {
+    if (error instanceof BackendPostTimeoutError) {
+      return jsonError("Search service timed out.", 504);
+    }
     if (error instanceof BackendPostHttpError && error.status >= 400 && error.status < 500) {
       return jsonError("Search request was rejected.", error.status);
     }

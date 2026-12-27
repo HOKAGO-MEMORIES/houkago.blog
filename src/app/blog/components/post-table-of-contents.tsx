@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type MouseEvent } from "react";
+import { getHeaderHeight } from "@/lib/site-header";
 import type { PostTableOfContentsItem } from "@/lib/post-headings";
 
 type PostTableOfContentsProps = {
@@ -114,11 +115,4 @@ export default function PostTableOfContents({
       </nav>
     </aside>
   );
-}
-
-function getHeaderHeight() {
-  const value = window
-    .getComputedStyle(document.documentElement)
-    .getPropertyValue("--header-height");
-  return Number.parseFloat(value) || 0;
 }

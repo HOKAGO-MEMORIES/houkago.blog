@@ -12,7 +12,7 @@ import {
 } from "@/lib/backend-post-adapter";
 import type { BackendPostPage } from "@/types/backend-post";
 
-const FEATURED_POST_LIMIT = 3;
+const FEATURED_POST_LIMIT = 1;
 
 export type BackendFeaturedPostPageFetcher = (
   input: FetchPostPageInput,
@@ -26,9 +26,9 @@ export class BackendFeaturedPostContractError extends Error {
   }
 }
 
-export async function loadBackendFeaturedPosts(
+export async function loadBackendFeaturedPost(
   fetchPage: BackendFeaturedPostPageFetcher = fetchPostPage,
-): Promise<FrontendPostSummary[]> {
+): Promise<FrontendPostSummary | undefined> {
   const page = await fetchPage(
     { page: 0, size: FEATURED_POST_LIMIT, featured: true },
     { revalidate: DEFAULT_POST_REVALIDATE_SECONDS },
@@ -37,7 +37,7 @@ export async function loadBackendFeaturedPosts(
 
   if (featuredPosts.length > FEATURED_POST_LIMIT) {
     throw new BackendFeaturedPostContractError(
-      `Featured query returned more than ${FEATURED_POST_LIMIT} posts.`,
+      "Featured query returned more than one post.",
     );
   }
   if (featuredPosts.some((post) => !post.featured)) {
@@ -46,5 +46,5 @@ export async function loadBackendFeaturedPosts(
     );
   }
 
-  return featuredPosts;
+  return featuredPosts[0];
 }

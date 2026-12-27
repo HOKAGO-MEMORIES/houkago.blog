@@ -22,41 +22,64 @@ HOUKAGO는 개발하며 배운 것들을 차분히 기록하는 개인 블로그
 - Tailwind CSS
 - MDX 기반 콘텐츠 렌더링
 
-## 콘텐츠 조회 전환 상태
+## 로컬 실행과 검증
 
-`/blog`의 All Posts 첫 페이지와 Recent Posts는 한 번 조회한 backend page 0을 함께 사용합니다.
-Featured Posts는 별도 `featured=true`, page 0, size 3 요청을 사용하고, 응답이 비어 있으면 기존처럼
-section을 숨깁니다. `/blog/page/[page]`도 Next.js server-only client를 통해 backend post list API를
-사용합니다. Backend list 조회에는 300초 revalidation을 적용합니다. `/blog`는 요청 시 SSR하여
-frontend build가 backend API 응답에 의존하지 않습니다. Backend URL은 server-side
-`HOUKAGO_API_BASE_URL`로 주입합니다.
+Node.js 22.12 이상인 22.x 또는 24.x LTS 환경에서 다음 명령을 사용합니다.
 
-Public `/blog/[slug]` post detail과 metadata도 server-only Backend detail loader를 사용합니다. Backend
-`rawBody`는 기존 MDX renderer로 처리하고 `./assets/...`는 API의 `assetBaseUrl`로 resolve합니다. Detail
-`404`만 route not-found로 변환하며, 다른 Backend 오류에는 local generated body로 fallback하지 않습니다.
-Detail 정보 rail은 canonical `platform`이 있을 때만 표시하고, 하단 이전/다음 navigation은 Backend의
-`olderPost`/`newerPost`를 global public order로 사용합니다. `problemId`는 transport/domain에는 유지하되
-별도 UI를 만들지 않습니다. Post slug는 frontend build에서 더 이상 열거하지 않고 요청 시 처리합니다.
+```sh
+npm ci
+npm test
+npm run lint
+npm run build
+npm run dev
+```
 
-Category route와 pagination은 Backend `category` filter와 pagination metadata를 사용하며 Backend 순서를
-그대로 표시합니다. `/blog`의 category count와 Category Highlights도 네 category의 page 0 요청을 병렬로
-실행해 `totalElements`와 최신 3개를 사용합니다. Category와 post가 공유하는 dynamic segment는 더 이상
-content 기반 static params를 만들지 않으므로 Backend가 unreachable한 frontend build도 성공합니다.
+페이지를 실행할 때 서버 전용 환경 변수 `HOUKAGO_API_BASE_URL`에 백엔드 주소를 지정합니다.
+빌드와 테스트에는 백엔드 연결이나 `houkago.posts` 체크아웃이 필요하지 않습니다.
+`npm audit`과 `npm audit --omit=dev`로 전체 의존성과 운영 의존성을 각각 점검할 수 있습니다.
 
-Tag route와 pagination도 Backend의 exact `tag` filter, `totalElements`, pagination metadata와 canonical
-order를 사용합니다. Unknown Tag와 범위를 벗어난 page는 기존처럼 `404`이며, Tag segment를 build에서
-열거하지 않습니다. Tag fetch는 다른 post API 요청과 같은 `houkago-posts` cache tag와 300초 fallback을
-사용합니다.
+## 게시글 조회와 화면 구성
 
-Search와 runtime sitemap까지 Backend public post API를 사용합니다. Sitemap은 공개 목록을 50개 단위로
-조회하며 build 중에는 Backend를 호출하지 않습니다. Recent Posts는 별도 backend 요청 없이 All Posts와
-같은 page 0 결과를 재사용합니다. Featured 응답에 non-featured 글이 섞이면 오류로 처리하며, Backend
-오류 시 Backend 기반 목록, detail, category, Tag, Search, Sitemap을 local 데이터로 자동 fallback하지
-않습니다.
+- 홈은 소개와 프로젝트를 먼저 표시합니다. 최근 글 3개는 별도로 불러오며 조회 실패와 글이 없는
+  상태를 구분합니다. 검색창을 스크롤해도 배경의 홈 패널은 바뀌지 않습니다.
+- `/blog`는 최신 글을 페이지당 25편씩 표시합니다. 전체 공개 글 중 가장 최근 추천 글 한 편을
+  `featured=true&page=0&size=1`로 별도 조회합니다. 첫 페이지에 같은 글이 있으면 목록에서만
+  빼고 전체 글 수와 페이지 수는 그대로 둡니다. 추천 글이 없으면 해당 영역을 숨깁니다.
+- 카테고리 탭은 `algorithm`, `cs`, `development`의 첫 페이지를 각각 한 편씩 병렬 조회해
+  `totalElements`를 표시합니다. 기존 `project`와 `blog` 주소는 `development`로 이동합니다.
+  태그는 대소문자를 구분해 정확히 일치하는 글을 조회합니다.
+- 글의 상세 화면과 공유 메타데이터는 같은 공개 API 응답을 사용합니다. 슬러그는 경로에서
+  한 번 디코딩해 NFC로 정규화하고 링크와 API 주소를 만들 때 한 번 인코딩합니다. 유니코드 문자·숫자·결합 부호와
+  `.`, `_`, `-`로 된 1~200자만 허용합니다. `.`과 `..`, 현재 및 이전 카테고리명은 대소문자와 관계없이
+  글 주소로 사용할 수 없습니다. 이 규칙은 콘텐츠 검증과 백엔드의 공개 경로 계약을 따릅니다.
+- 본문의 Markdown 이미지와 링크는 직접 표기와 참조형 정의 모두 `./assets/` 경로를 공개
+  `assetBaseUrl` 기준으로 해석합니다. 목차와 제목은 같은 방식으로 고유 ID를 만들고 목차 이동과
+  읽기 진행률은 고정 헤더의 실제 높이를 사용합니다.
 
-Production과 일반 local workflow는 `houkago.posts` checkout, generated manifest/body/assets 또는 draft
-preview option을 요구하지 않습니다. Blog의 사용자-facing content read는 Backend API를 사용하며,
-`houkago.posts`는 Backend Content Pipeline의 canonical source로 유지됩니다.
+## 캐시와 오류 처리
+
+서버에서 백엔드로 보내는 각 요청의 대기 시간은 본문 수신을 포함해 5초로 제한합니다.
+검색은 브라우저에서 이전 요청을 취소하면 백엔드 호출에도 취소를 전달합니다. 검색 결과를 캐시하지
+않으며 백엔드 응답 시간 초과 시 `504`를 반환합니다. 백엔드의 0부터 시작하는 페이지 번호와
+페이지 크기의 곱이 2,147,483,647을 넘으면 목록 경로에서는 `404`, 검색에서는 `400`을 반환합니다.
+
+홈과 블로그 첫 페이지, 사이트맵은 요청 시 렌더링합니다. 사이트맵은 공개 글을 50편씩 조회합니다.
+캐시 가능한 API 요청은 `houkago-posts` 태그와 300초 재검증 주기를 공유합니다. 백엔드 동기화가 끝나면
+인증된 재검증 요청으로 태그를 무효화합니다. 상세·분류·태그·페이지 경로는 최초 요청 시 생성합니다.
+MDX 컴파일 결과는 렌더러 버전, 본문, 자산 기준 URL을 키로 최대 24시간마다 재검증합니다.
+동기화 오류가 발생해도 로컬 원문이나 비공개 글을 대신 표시하지 않습니다.
+
+## 응답 보안과 의존성 관리
+
+`next.config.mjs`에서 모든 경로에 콘텐츠 보안 정책(CSP), 프레임 삽입 차단, MIME 타입 추측 방지,
+리퍼러 및 카메라·마이크·위치 권한 정책을 적용합니다. 운영 빌드는 HTTPS 연결에 1년간 HSTS를 적용합니다.
+정적 페이지와 ISR의 초기 스크립트, 테마 설정, 코드 및 수식 스타일을 위해 인라인 스크립트와 스타일을
+허용합니다. 인라인 이벤트 속성은 차단하고 개발 서버에서만 `unsafe-eval`을 허용합니다.
+분석 스크립트와 YouTube 임베드는 지정한 도메인에서만 불러옵니다.
+
+`package.json`의 `overrides`는 Next.js에서 사용하는 PostCSS, 수식 플러그인이 사용하는 KaTeX,
+Tailwind 타이포그래피 플러그인이 사용하는 선택자 파서를 패치된 버전으로 맞춥니다.
+해당 라이브러리를 올릴 때는 하위 의존성의 버전 범위를 다시 확인하고 수식·스타일 테스트와 빌드를 실행합니다.
 
 ## 관련 저장소
 

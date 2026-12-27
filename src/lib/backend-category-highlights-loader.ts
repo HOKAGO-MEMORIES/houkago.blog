@@ -5,15 +5,14 @@ import {
   type LoadBackendPostPageOptions,
 } from "@/lib/backend-post-page-loader";
 import { BLOG_CATEGORIES } from "@/lib/post-navigation";
-import type { FrontendPostPage, FrontendPostSummary } from "@/lib/backend-post-adapter";
+import type { FrontendPostPage } from "@/lib/backend-post-adapter";
 import type { Category } from "@/types/post";
 
-const CATEGORY_HIGHLIGHT_LIMIT = 3;
+const CATEGORY_COUNT_PAGE_SIZE = 1;
 
 export type BackendCategoryHighlight = {
   readonly category: Category;
   readonly count: number;
-  readonly posts: readonly FrontendPostSummary[];
 };
 
 export type BackendCategoryHighlightPageLoader = (
@@ -34,7 +33,7 @@ export async function loadBackendCategoryHighlights(
     BLOG_CATEGORIES.map((category) =>
       loadPage({
         frontendPage: 1,
-        pageSize: CATEGORY_HIGHLIGHT_LIMIT,
+        pageSize: CATEGORY_COUNT_PAGE_SIZE,
         category,
       }),
     ),
@@ -42,9 +41,9 @@ export async function loadBackendCategoryHighlights(
 
   return pages.map((page, index) => {
     const category = BLOG_CATEGORIES[index];
-    if (page.posts.length > CATEGORY_HIGHLIGHT_LIMIT) {
+    if (page.posts.length > CATEGORY_COUNT_PAGE_SIZE) {
       throw new BackendCategoryHighlightsContractError(
-        `Category highlight query returned more than ${CATEGORY_HIGHLIGHT_LIMIT} posts.`,
+        "Category count query returned more than one post.",
       );
     }
     if (page.posts.some((post) => post.category !== category)) {
@@ -61,7 +60,6 @@ export async function loadBackendCategoryHighlights(
     return {
       category,
       count: page.totalItems,
-      posts: page.posts,
     };
   });
 }

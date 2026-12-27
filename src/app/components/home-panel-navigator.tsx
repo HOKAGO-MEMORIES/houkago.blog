@@ -28,10 +28,10 @@ function normalizeRemainingScrollDistance(distance: number) {
 }
 
 function isInteractiveTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
+  if (!(target instanceof Element)) return false;
   return Boolean(
     target.closest(
-      'input, textarea, select, button, [contenteditable="true"], [role="slider"]',
+      'input, textarea, select, button, [contenteditable="true"], [role="slider"], [role="dialog"]',
     ),
   );
 }
@@ -263,7 +263,7 @@ export default function HomePanelNavigator({ children }: HomePanelNavigatorProps
     }
 
     const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey) return;
+      if (event.ctrlKey || event.defaultPrevented) return;
       const deltaScale =
         event.deltaMode === WheelEvent.DOM_DELTA_LINE
           ? 16
@@ -323,7 +323,7 @@ export default function HomePanelNavigator({ children }: HomePanelNavigatorProps
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (performance.now() < transitionUntil || isInteractiveTarget(event.target)) return;
+      if (event.defaultPrevented || performance.now() < transitionUntil || isInteractiveTarget(event.target)) return;
       footerRevealDeferredByWheel = false;
       if (event.key === "Home" || event.key === "End") {
         const target = event.key === "Home" ? 0 : panelCount - 1;
@@ -409,7 +409,7 @@ export default function HomePanelNavigator({ children }: HomePanelNavigatorProps
     document.fonts.addEventListener("loadingdone", scheduleSizeSync);
     reducedMotionQuery.addEventListener("change", scheduleSizeSync);
     window.addEventListener("resize", scheduleSizeSync);
-    window.addEventListener("wheel", onWheel, { passive: false });
+    stage.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown);
     stage.addEventListener("touchstart", onTouchStart, { passive: true });
     stage.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -424,7 +424,7 @@ export default function HomePanelNavigator({ children }: HomePanelNavigatorProps
       document.fonts.removeEventListener("loadingdone", scheduleSizeSync);
       reducedMotionQuery.removeEventListener("change", scheduleSizeSync);
       window.removeEventListener("resize", scheduleSizeSync);
-      window.removeEventListener("wheel", onWheel);
+      stage.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
       stage.removeEventListener("touchstart", onTouchStart);
       stage.removeEventListener("touchend", onTouchEnd);

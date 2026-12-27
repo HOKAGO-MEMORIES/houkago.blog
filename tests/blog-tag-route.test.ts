@@ -165,7 +165,7 @@ describe("blog tag pagination route", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it.each(["1", "0", "-1", "1.5", "abc", "9007199254740992"])(
+  it.each(["1", "0", "-1", "1.5", "abc", "85899347", "9007199254740992"])(
     "rejects invalid page %s before loading",
     async (page) => {
       await expect(

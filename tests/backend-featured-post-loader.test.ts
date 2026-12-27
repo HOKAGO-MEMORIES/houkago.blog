@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BackendFeaturedPostContractError,
   type BackendFeaturedPostPageFetcher,
-  loadBackendFeaturedPosts,
+  loadBackendFeaturedPost,
 } from "@/lib/backend-featured-post-loader";
 import type { BackendPostListItem, BackendPostPage } from "@/types/backend-post";
 import {
@@ -32,67 +32,50 @@ function pageWith(content: readonly BackendPostListItem[]): BackendPostPage {
 }
 
 describe("backend featured post loader", () => {
-  it("requests featured page 0 with size 3 and 300-second revalidation", async () => {
+  it("requests featured page 0 with size 1 and 300-second revalidation", async () => {
     const fetchPage = vi
       .fn<BackendFeaturedPostPageFetcher>()
       .mockResolvedValue(pageWith([featuredPost("first", "First")]));
 
-    await loadBackendFeaturedPosts(fetchPage);
+    await loadBackendFeaturedPost(fetchPage);
 
     expect(fetchPage).toHaveBeenCalledWith(
-      { page: 0, size: 3, featured: true },
+      { page: 0, size: 1, featured: true },
       { revalidate: 300 },
     );
   });
 
-  it("adapts summaries and preserves backend order", async () => {
+  it("returns the first matching post without sharing backend tags", async () => {
     const fetchPage = vi.fn<BackendFeaturedPostPageFetcher>().mockResolvedValue(
-      pageWith([
-        featuredPost("newer", "Newer"),
-        featuredPost("older", "Older"),
-      ]),
+      pageWith([featuredPost("latest", "Latest")]),
     );
 
-    const result = await loadBackendFeaturedPosts(fetchPage);
-
-    expect(result.map((post) => post.slug)).toEqual(["newer", "older"]);
-    expect(result[0]).toMatchObject({
+    const result = await loadBackendFeaturedPost(fetchPage);
+    expect(result).toMatchObject({
+      slug: "latest",
       date: backendPostListItemFixture.postDate,
       category: "development",
       featured: true,
     });
-    expect(result[0].tags).not.toBe(backendPostListItemFixture.tags);
+    expect(result?.tags).not.toBe(backendPostListItemFixture.tags);
   });
 
-  it("returns an empty list for an empty featured page", async () => {
+  it("omits the lead section when no post is featured", async () => {
     const fetchPage = vi
       .fn<BackendFeaturedPostPageFetcher>()
       .mockResolvedValue(emptyBackendPostPageFixture);
 
-    await expect(loadBackendFeaturedPosts(fetchPage)).resolves.toEqual([]);
-  });
-
-  it("accepts at most three featured posts", async () => {
-    const fetchPage = vi.fn<BackendFeaturedPostPageFetcher>().mockResolvedValue(
-      pageWith([
-        featuredPost("first", "First"),
-        featuredPost("second", "Second"),
-        featuredPost("third", "Third"),
-      ]),
-    );
-
-    await expect(loadBackendFeaturedPosts(fetchPage)).resolves.toHaveLength(3);
+    await expect(loadBackendFeaturedPost(fetchPage)).resolves.toBeUndefined();
   });
 
   it("fails closed when the featured query returns a non-featured post", async () => {
     const fetchPage = vi.fn<BackendFeaturedPostPageFetcher>().mockResolvedValue(
       pageWith([
-        featuredPost("featured", "Featured"),
         { ...backendPostListItemFixture, slug: "regular", featured: false },
       ]),
     );
 
-    await expect(loadBackendFeaturedPosts(fetchPage)).rejects.toThrow(
+    await expect(loadBackendFeaturedPost(fetchPage)).rejects.toThrow(
       new BackendFeaturedPostContractError(
         "Featured query returned a non-featured post.",
       ),
@@ -104,13 +87,11 @@ describe("backend featured post loader", () => {
       pageWith([
         featuredPost("first", "First"),
         featuredPost("second", "Second"),
-        featuredPost("third", "Third"),
-        featuredPost("fourth", "Fourth"),
       ]),
     );
 
-    await expect(loadBackendFeaturedPosts(fetchPage)).rejects.toThrow(
-      "Featured query returned more than 3 posts.",
+    await expect(loadBackendFeaturedPost(fetchPage)).rejects.toThrow(
+      "Featured query returned more than one post.",
     );
   });
 });

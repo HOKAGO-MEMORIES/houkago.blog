@@ -98,7 +98,8 @@ export function remarkPostHeadingAnchors() {
 }
 
 function createHeadingSlugger() {
-  const occurrences = new Map<string, number>();
+  const usedIds = new Set<string>();
+  const nextSuffix = new Map<string, number>();
 
   return function slugHeading(text: string) {
     const base = text
@@ -108,9 +109,14 @@ function createHeadingSlugger() {
       .trim()
       .replace(/\s+/g, "-")
       .replace(/-+/g, "-") || "section";
-    const count = (occurrences.get(base) ?? 0) + 1;
-    occurrences.set(base, count);
-    return count === 1 ? base : `${base}-${count}`;
+    let id = base;
+    let suffix = nextSuffix.get(base) ?? 2;
+    while (usedIds.has(id)) {
+      id = `${base}-${suffix++}`;
+    }
+    nextSuffix.set(base, suffix);
+    usedIds.add(id);
+    return id;
   };
 }
 

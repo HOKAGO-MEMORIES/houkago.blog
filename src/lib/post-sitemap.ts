@@ -5,6 +5,7 @@ import {
   type BackendSitemapPost,
 } from "@/lib/backend-post-sitemap-loader";
 import { SITE_URL } from "@/lib/site";
+import { getPostRoute } from "@/lib/post-navigation";
 
 export type BackendSitemapPostLoader = () => Promise<readonly BackendSitemapPost[]>;
 
@@ -18,7 +19,7 @@ export async function buildPostSitemap(
     { url: `${SITE_URL}/blog` },
     { url: `${SITE_URL}/projects` },
     ...posts.map((post) => ({
-      url: `${SITE_URL}/blog/${encodeURIComponent(post.slug)}`,
+      url: `${SITE_URL}${getPostRoute(post)}`,
       lastModified: post.lastModified,
     })),
   ];

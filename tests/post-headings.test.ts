@@ -6,6 +6,11 @@ import {
 } from "@/lib/post-headings";
 
 describe("post heading contracts", () => {
+  it("avoids collisions with existing and generated numerical suffixes", () => {
+    const headings = extractPostTableOfContents("## Part\n\n## Part 2\n\n### Part\n\n## Part 3");
+    expect(headings.map((item) => item.id)).toEqual(["part", "part-2", "part-3", "part-3-2"]);
+  });
+
   it("extracts H2 and H3 headings with deterministic duplicate ids", () => {
     const markdown = `## 문제 이해
 

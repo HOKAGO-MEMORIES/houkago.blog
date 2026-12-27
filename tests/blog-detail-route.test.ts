@@ -25,24 +25,6 @@ vi.mock("@/lib/backend-category-highlights-loader", () => ({
   loadBackendCategoryHighlights: routeMocks.loadBackendCategoryHighlights,
 }));
 
-vi.mock("@/lib/post-navigation", () => ({
-  BLOG_CATEGORIES: ["algorithm", "cs", "development"],
-  getCategoryPageRoute: (category: string, page: number) =>
-    page <= 1 ? `/blog/${category}` : `/blog/${category}/page/${page}`,
-  getCategoryDisplayLabel: (category: string) => category,
-  getCategorySummary: (category: string) => `${category} summary`,
-  getCategoryRoute: (category: string) => `/blog/${category}`,
-  getPostRoute: (post: { slug: string }) => `/blog/${post.slug}`,
-  getTagRoute: (tag: string) => `/blog/tag/${tag}`,
-  isLegacyCategorySegment: (segment: string) => ["project", "blog"].includes(segment),
-  resolveCategorySegment: (segment: string) =>
-    ["project", "blog"].includes(segment)
-      ? "development"
-      : ["algorithm", "cs", "development"].includes(segment)
-        ? segment
-        : null,
-}));
-
 vi.mock("@/components/mdx/blog-components", () => ({
   blogMDXComponents: {},
 }));
@@ -116,6 +98,29 @@ beforeEach(() => {
 });
 
 describe("blog detail route backend cutover", () => {
+  it("decodes the route parameter once for the detail and its metadata", async () => {
+    const slug = "정렬_알고리즘-1.0";
+    routeMocks.loadBackendPostDetail.mockResolvedValue({
+      ...loadedDetail,
+      post: { ...loadedDetail.post, slug },
+    });
+    const params = Promise.resolve({ slug: encodeURIComponent(slug) });
+    const metadata = await generateMetadata({ params });
+    await BlogSegmentPage({ params });
+    expect(routeMocks.loadBackendPostDetail.mock.calls).toEqual([[slug], [slug]]);
+    expect(metadata.alternates?.canonical).toBe(`/blog/${encodeURIComponent(slug)}`);
+  });
+
+  it.each(["%25ZZ", "%E0%A4%A", "%2F", "a%20b", "CS", "..", "a".repeat(201)])(
+    "returns not found before loading an invalid slug %s",
+    async (slug) => {
+      const params = Promise.resolve({ slug });
+      expect(await generateMetadata({ params })).toEqual({});
+      await expect(BlogSegmentPage({ params })).rejects.toThrow("NEXT_NOT_FOUND");
+      expect(routeMocks.loadBackendPostDetail).not.toHaveBeenCalled();
+    },
+  );
+
   it("keeps reserved category segments on the backend category branch", async () => {
     const result = await BlogSegmentPage({
       params: Promise.resolve({ slug: "algorithm" }),

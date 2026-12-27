@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import BlogListingPage from "@/app/blog/components/blog-listing-page";
 import { loadBackendCategoryHighlights } from "@/lib/backend-category-highlights-loader";
+import { loadBackendFeaturedPost } from "@/lib/backend-featured-post-loader";
 import { loadBackendPostPage } from "@/lib/backend-post-page-loader";
 import {
   POSTS_PER_PAGE,
@@ -42,14 +43,14 @@ export const metadata: Metadata = {
 export default async function BlogPage() {
   await connection();
 
-  const [archive, categoryHighlights] = await Promise.all([
+  const [archive, categoryHighlights, featuredPost] = await Promise.all([
     loadBackendPostPage({
       frontendPage: 1,
       pageSize: POSTS_PER_PAGE,
     }),
     loadBackendCategoryHighlights(),
+    loadBackendFeaturedPost(),
   ]);
-  const featuredPost = archive.posts.find((post) => post.featured);
   const archivePosts = featuredPost
     ? archive.posts.filter((post) => post.slug !== featuredPost.slug)
     : archive.posts;

@@ -4,6 +4,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import SearchDialog from "@/components/search-dialog";
 import HomePanelNavigator from "@/app/components/home-panel-navigator";
 
 let reducedMotion = false;
@@ -58,6 +59,19 @@ afterEach(() => {
 });
 
 describe("HomePanelNavigator", () => {
+  it("leaves scrolling and keyboard navigation inside the search dialog", () => {
+    const { container } = renderNavigator();
+    render(<SearchDialog />);
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+    const dialog = screen.getByRole("dialog");
+    const body = dialog.querySelector<HTMLElement>(".search-dialog-body")!;
+    defineScrollMetrics(body, { clientHeight: 200, scrollHeight: 1500 });
+    body.scrollTop = 100;
+    expect(fireEvent.wheel(body, { deltaY: 80, cancelable: true })).toBe(true);
+    expect(fireEvent.keyDown(body, { key: "PageDown" })).toBe(true);
+    expect(container.querySelector<HTMLElement>(".home-panel-stage")?.dataset.activePanel).toBe("1");
+  });
+
   it("uses a fixed stage, exposes progress, and moves one panel per gesture", async () => {
     const { container } = renderNavigator();
     const stage = container.querySelector<HTMLElement>(".home-panel-stage");
@@ -69,18 +83,18 @@ describe("HomePanelNavigator", () => {
     expect(panels[0].inert).toBe(false);
     expect(panels[1].inert).toBe(true);
 
-    fireEvent.wheel(window, { deltaY: 32, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: 32, deltaMode: 0 });
     expect(stage?.dataset.activePanel).toBe("2");
     expect(screen.getByText("02 / 03")).not.toBeNull();
     expect(panels[0].dataset.panelState).toBe("outgoing");
     expect(panels[1].dataset.panelState).toBe("incoming");
     expect(panels[0].getAttribute("aria-hidden")).toBe("true");
 
-    fireEvent.wheel(window, { deltaY: 80, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: 80, deltaMode: 0 });
     expect(stage?.dataset.activePanel).toBe("2");
 
     await act(() => vi.advanceTimersByTimeAsync(950));
-    fireEvent.wheel(window, { deltaY: 32, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: 32, deltaMode: 0 });
     expect(stage?.dataset.activePanel).toBe("3");
     expect(screen.getByText("03 / 03")).not.toBeNull();
   });
@@ -90,7 +104,7 @@ describe("HomePanelNavigator", () => {
     const firstPanel = container.querySelector<HTMLElement>("[data-home-panel-index='0']")!;
     defineScrollMetrics(firstPanel, { clientHeight: 400, scrollHeight: 900 });
 
-    fireEvent.wheel(window, { deltaY: 120, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: 120, deltaMode: 0 });
 
     expect(firstPanel.scrollTop).toBe(120);
     expect(container.querySelector<HTMLElement>(".home-panel-stage")?.dataset.activePanel).toBe("1");
@@ -190,7 +204,7 @@ describe("HomePanelNavigator", () => {
     expect(footer.inert).toBe(true);
     expect(footer.getAttribute("aria-hidden")).toBe("true");
 
-    fireEvent.wheel(window, { deltaY: 27.5, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: 27.5, deltaMode: 0 });
     fireEvent.scroll(finalPanel);
 
     expect(finalPanel.scrollTop).toBe(357.5);
@@ -198,13 +212,13 @@ describe("HomePanelNavigator", () => {
     expect(footer.inert).toBe(true);
     expect(footer.getAttribute("aria-hidden")).toBe("true");
 
-    fireEvent.wheel(window, { deltaY: 4, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: 4, deltaMode: 0 });
 
     expect(finalPanel.scrollTop).toBe(357.5);
     expect(document.body.classList.contains("home-panel-footer-visible")).toBe(false);
 
     await act(() => vi.advanceTimersByTimeAsync(150));
-    fireEvent.wheel(window, { deltaY: 28, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: 28, deltaMode: 0 });
 
     expect(finalPanel.scrollTop).toBe(357.5);
     expect(document.body.classList.contains("home-panel-footer-visible")).toBe(true);
@@ -212,7 +226,7 @@ describe("HomePanelNavigator", () => {
     expect(footer.hasAttribute("aria-hidden")).toBe(false);
     expect(window.scrollY).toBe(0);
 
-    fireEvent.wheel(window, { deltaY: -30, deltaMode: 0 });
+    fireEvent.wheel(container.querySelector(".home-panel-stage")!, { deltaY: -30, deltaMode: 0 });
     fireEvent.scroll(finalPanel);
 
     expect(finalPanel.scrollTop).toBe(327.5);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { getHeaderHeight } from "@/lib/site-header";
 
 type PostReadingProgressProps = {
   readonly targetId: string;
@@ -57,11 +58,4 @@ export default function PostReadingProgress({
       <span ref={progressRef} />
     </div>
   );
-}
-
-function getHeaderHeight() {
-  const value = window
-    .getComputedStyle(document.documentElement)
-    .getPropertyValue("--header-height");
-  return Number.parseFloat(value) || 0;
 }

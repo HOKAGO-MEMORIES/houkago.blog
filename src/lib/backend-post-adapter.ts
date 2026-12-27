@@ -1,3 +1,4 @@
+import { isValidBackendPage } from "@/lib/post-pagination";
 import type { Category } from "@/types/post";
 import type {
   BackendPostDetail,
@@ -16,7 +17,6 @@ const CATEGORY_ALIASES: Readonly<Record<string, Category>> = {
   project: "development",
   blog: "development",
 };
-const MAX_PAGE_SIZE = 50;
 
 export type FrontendPostSummary = {
   readonly slug: string;
@@ -133,8 +133,9 @@ export function adaptBackendPostPage(page: BackendPostPage): FrontendPostPage {
 }
 
 export function toBackendPagination(frontendPage: number, size: number): BackendPaginationInput {
-  validateFrontendPage(frontendPage);
-  validatePageSize(size);
+  if (!isValidBackendPage(frontendPage - 1, size)) {
+    throw new BackendPostAdapterError("Invalid post pagination or page offset.");
+  }
   return {
     page: frontendPage - 1,
     size,
@@ -168,11 +169,5 @@ function toOptional(value: string | null) {
 function validateFrontendPage(page: number) {
   if (!Number.isInteger(page) || page < 1) {
     throw new BackendPostAdapterError("Frontend page must be an integer greater than or equal to 1.");
-  }
-}
-
-function validatePageSize(size: number) {
-  if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) {
-    throw new BackendPostAdapterError(`Page size must be an integer between 1 and ${MAX_PAGE_SIZE}.`);
   }
 }

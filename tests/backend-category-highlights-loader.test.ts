@@ -30,12 +30,12 @@ function page(
     posts: [...posts],
     currentPage: 1,
     backendPage: 0,
-    pageSize: 3,
-    totalPages: totalItems === 0 ? 0 : Math.ceil(totalItems / 3),
+    pageSize: 1,
+    totalPages: totalItems === 0 ? 0 : totalItems,
     totalItems,
     numberOfItems: posts.length,
     first: true,
-    last: totalItems <= 3,
+    last: totalItems <= 1,
     empty: posts.length === 0,
     outOfRange: false,
   };
@@ -56,13 +56,13 @@ describe("backend category highlights loader", () => {
     expect(loadPage.mock.calls.map(([options]) => options)).toEqual(
       BLOG_CATEGORIES.map((category) => ({
         frontendPage: 1,
-        pageSize: 3,
+        pageSize: 1,
         category,
       })),
     );
 
     resolvers.get("algorithm")?.(
-      page("algorithm", [post("algorithm", "algorithm-new"), post("algorithm", "algorithm-old")], 8),
+      page("algorithm", [post("algorithm", "algorithm-new")], 8),
     );
     resolvers.get("cs")?.(page("cs", [post("cs", "cs-post")], 1));
     resolvers.get("development")?.(
@@ -76,10 +76,7 @@ describe("backend category highlights loader", () => {
       ["cs", 1],
       ["development", 4],
     ]);
-    expect(result[0].posts.map((item) => item.slug)).toEqual([
-      "algorithm-new",
-      "algorithm-old",
-    ]);
+    expect(result[0]).not.toHaveProperty("posts");
   });
 
   it("preserves an empty category instead of treating it as an error", async () => {
@@ -92,7 +89,6 @@ describe("backend category highlights loader", () => {
     expect(result).toHaveLength(3);
     expect(result.find((group) => group.category === "development")).toMatchObject({
       count: 0,
-      posts: [],
     });
   });
 
@@ -110,7 +106,7 @@ describe("backend category highlights loader", () => {
     );
   });
 
-  it("rejects more than three highlight posts", async () => {
+  it("rejects count responses larger than a single item", async () => {
     const loadPage = vi.fn<BackendCategoryHighlightPageLoader>(({ category }) => {
       const typedCategory = category as Category;
       return Promise.resolve(
@@ -120,8 +116,6 @@ describe("backend category highlights loader", () => {
               [
                 post(typedCategory, "one"),
                 post(typedCategory, "two"),
-                post(typedCategory, "three"),
-                post(typedCategory, "four"),
               ],
               4,
             )

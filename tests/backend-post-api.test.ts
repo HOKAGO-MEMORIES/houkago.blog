@@ -8,6 +8,8 @@ import {
   BackendPostHttpError,
   BackendPostInputError,
   BackendPostInvalidJsonError,
+  BackendPostTimeoutError,
+  POST_REQUEST_TIMEOUT_MS,
   DEFAULT_POST_REVALIDATE_SECONDS,
   MAX_POST_SEARCH_QUERY_LENGTH,
   type BackendPostRequestOptions,
@@ -234,11 +236,11 @@ describe("backend post API success and contract parsing", () => {
       fetchImpl: fetchMock,
     });
 
-    const result = await client.fetchPostDetail("guide/한글 space");
+    const result = await client.fetchPostDetail("guide-한글");
     const call = readFetchCall(fetchMock);
 
     expect(call.url).toBe(
-      "https://example.test/api/posts/guide%2F%ED%95%9C%EA%B8%80%20space",
+      "https://example.test/api/posts/guide-%ED%95%9C%EA%B8%80",
     );
     expect(result?.rawBody).toBe(backendPostDetailFixture.rawBody);
     expect(result?.assetBaseUrl).toBe(backendPostDetailFixture.assetBaseUrl);
@@ -332,6 +334,62 @@ describe("backend post API success and contract parsing", () => {
 });
 
 describe("backend post API errors", () => {
+  it("bounds the wait even if a cache layer detaches the fetch signal", async () => {
+    const timer = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
+    const client = createBackendPostApiClient({
+      baseUrl: "https://example.test",
+      fetchImpl: () => new Promise(() => {}),
+    });
+    const pending = client.fetchPostDetail("slug");
+    timer.abort(new DOMException("Timed out", "TimeoutError"));
+    await expect(pending).rejects.toBeInstanceOf(BackendPostTimeoutError);
+  });
+
+  it("cancels a pending fetch at the deadline and retains no-store for search", async () => {
+    const timer = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
+    const fetchMock = vi.fn<BackendPostFetch>((_, init) => new Promise((_resolve, reject) => {
+      init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+    }));
+    const client = createBackendPostApiClient({ baseUrl: "https://example.test", fetchImpl: fetchMock });
+    const pending = client.fetchPostPage(
+      { page: 0, size: 1, q: "search" },
+      { signal: new AbortController().signal },
+    );
+    expect(timeout).toHaveBeenCalledWith(POST_REQUEST_TIMEOUT_MS);
+    expect(readFetchCall(fetchMock).init?.cache).toBe("no-store");
+    timer.abort(new DOMException("Timed out", "TimeoutError"));
+    await expect(pending).rejects.toBeInstanceOf(BackendPostTimeoutError);
+  });
+
+  it("keeps the detail deadline active while reading the body", async () => {
+    const timer = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
+    const response = new Response();
+    vi.spyOn(response, "json").mockImplementation(async () => {
+      timer.abort(new DOMException("Timed out", "TimeoutError"));
+      throw timer.signal.reason;
+    });
+    const client = createBackendPostApiClient({
+      baseUrl: "https://example.test", fetchImpl: createFetchMock(response),
+    });
+    await expect(client.fetchPostDetail("slug")).rejects.toBeInstanceOf(BackendPostTimeoutError);
+  });
+
+  it("aborts an in-flight fetch with the caller's reason before the deadline", async () => {
+    const caller = new AbortController();
+    const client = createBackendPostApiClient({
+      baseUrl: "https://example.test",
+      fetchImpl: (_, init) => new Promise((_resolve, reject) => {
+        init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+      }),
+    });
+    const pending = client.fetchPostPage({ page: 0, size: 1 }, { signal: caller.signal });
+    caller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "BackendPostApiError", cause: caller.signal.reason });
+  });
+
   it("returns null only for detail 404", async () => {
     const client = createBackendPostApiClient({
       baseUrl: "https://example.test",
@@ -394,6 +452,7 @@ describe("backend post API errors", () => {
 
   it.each([
     [{ page: -1, size: 20 }, "Backend page"],
+    [{ page: 85_899_346, size: 25 }, "Backend page"],
     [{ page: 0.5, size: 20 }, "Backend page"],
     [{ page: 0, size: 0 }, "Page size"],
     [{ page: 0, size: 51 }, "Page size"],
@@ -406,13 +465,13 @@ describe("backend post API errors", () => {
     await expect(client.fetchPostPage(input)).rejects.toThrow(message);
   });
 
-  it("rejects blank slugs", async () => {
+  it.each(["   ", "blog", "CS", "bad/part", "#", ".", "..", "x".repeat(201)])("rejects invalid slug %s", async (slug) => {
     const client = createBackendPostApiClient({
       baseUrl: "https://example.test",
       fetchImpl: createFetchMock(jsonResponse(backendPostDetailFixture)),
     });
 
-    await expect(client.fetchPostDetail("   ")).rejects.toBeInstanceOf(BackendPostInputError);
+    await expect(client.fetchPostDetail(slug)).rejects.toBeInstanceOf(BackendPostInputError);
   });
 
   it("rejects a blank category filter", async () => {

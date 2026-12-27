@@ -5,6 +5,28 @@ import { getSerializedMDX } from "@/lib/mdx";
 const assetBaseUrl = "https://assets.example.test/assets/posts/runtime-post/";
 
 describe("runtime post MDX serialization", () => {
+  it("rewrites image and link reference definitions with the same path checks", async () => {
+    const source = [
+      "![figure][cover] and [notes][pdf] and [site][external]",
+      "",
+      "[cover]: ./assets/figure.png",
+      "[pdf]: ./assets/docs/item.pdf#section",
+      "[external]: https://example.test/site",
+    ].join("\n");
+    const { compiledSource } = await getSerializedMDX(source, { assetBaseUrl });
+    expect(compiledSource).toContain(`${assetBaseUrl}figure.png`);
+    expect(compiledSource).toContain(`${assetBaseUrl}docs/item.pdf#section`);
+    expect(compiledSource).toContain("https://example.test/site");
+    await expect(getSerializedMDX("[notes][pdf]\n\n[pdf]: ./assets/../other.pdf", { assetBaseUrl }))
+      .rejects.toThrow("must not traverse or escape");
+  });
+
+  it("assigns previously unused ids for headings that end with generated suffixes", async () => {
+    const { compiledSource } = await getSerializedMDX("## Part\n\n## Part\n\n## Part 2\n\n### Part");
+    expect([...compiledSource.matchAll(/id: "([^"]+)"/g)].map((match) => match[1]))
+      .toEqual(["part", "part-2", "part-2-2", "part-3"]);
+  });
+
   it("preserves supported Markdown semantics and rewrites post asset nodes", async () => {
     const source = `# Heading
 

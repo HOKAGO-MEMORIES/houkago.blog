@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  getPostRoute,
   getTagRoute,
+  parsePostSlugRouteParam,
   parseTagRouteParam,
 } from "@/lib/post-navigation";
+
+describe("post navigation", () => {
+  it.each(["정렬-1.0_소개", "a\u0301", "𐐀".repeat(200)])("round trips %s", (slug) => {
+    const path = getPostRoute({ slug });
+    expect(path).toBe(`/blog/${encodeURIComponent(slug)}`);
+    expect(parsePostSlugRouteParam(path.slice("/blog/".length))).toBe(slug.normalize("NFC"));
+  });
+
+  it.each(["", ".", "..", "CS", "Blog", "project", "algorithm", "DEVELOPMENT", "a b", "a/b",
+    "a%252Fb", "a%23b", "a?b", "x".repeat(201)])("rejects a non-post segment %s", (slug) => {
+    expect(parsePostSlugRouteParam(slug)).toBeNull();
+  });
+});
 
 describe("tag navigation", () => {
   it.each([

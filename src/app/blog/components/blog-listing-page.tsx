@@ -2,20 +2,14 @@ import Link from "next/link";
 import type { BackendCategoryHighlight } from "@/lib/backend-category-highlights-loader";
 import type { FrontendPostSummary } from "@/lib/backend-post-adapter";
 import {
+  BLOG_CATEGORIES,
   getCategoryDisplayLabel,
   getCategoryRoute,
   type BlogCategoryFilter,
 } from "@/lib/post-navigation";
-import type { Category } from "@/types/post";
 import FeaturedPostsSection from "./featured-posts-section";
 import PaginationNav from "./pagination-nav";
 import PostListSection from "./post-list-section";
-
-const BLOG_CATEGORY_NAVIGATION: readonly Category[] = [
-  "algorithm",
-  "cs",
-  "development",
-];
 
 interface BlogListingPageProps {
   posts: readonly FrontendPostSummary[];
@@ -67,7 +61,7 @@ export default function BlogListingPage({
             <span>전체</span>
             <small>{allPostCount}</small>
           </Link>
-          {BLOG_CATEGORY_NAVIGATION.map((category) => {
+          {BLOG_CATEGORIES.map((category) => {
             const count = categoryHighlights.find(
               (highlight) => highlight.category === category,
             )?.count ?? 0;

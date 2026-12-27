@@ -19,6 +19,7 @@ import {
   getPostRoute,
   getTagRoute,
   isLegacyCategorySegment,
+  parsePostSlugRouteParam,
   resolveCategorySegment,
 } from "@/lib/post-navigation";
 import {
@@ -83,7 +84,11 @@ export async function generateMetadata({
     };
   }
 
-  const detail = await loadBackendPostDetail(slug);
+  const postSlug = parsePostSlugRouteParam(slug);
+  if (!postSlug) {
+    return {};
+  }
+  const detail = await loadBackendPostDetail(postSlug);
   if (!detail) {
     return {};
   }
@@ -161,7 +166,11 @@ export default async function BlogSegmentPage({
     );
   }
 
-  const detail = await loadBackendPostDetail(slug);
+  const postSlug = parsePostSlugRouteParam(slug);
+  if (!postSlug) {
+    notFound();
+  }
+  const detail = await loadBackendPostDetail(postSlug);
   if (!detail) {
     notFound();
   }

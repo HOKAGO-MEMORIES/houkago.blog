@@ -1,3 +1,4 @@
+import { isPostSlug } from "@/lib/post-navigation";
 import type { Category } from "@/types/post";
 import type { SearchResponse, SearchResultItem } from "@/types/search";
 import { adaptBackendPostCategory } from "@/lib/backend-post-adapter";
@@ -111,8 +112,13 @@ function parseSearchResultItem(value: unknown, path: string): SearchResultItem {
     throw new SearchResponseContractError(`${path}.category`, { cause: error });
   }
 
+  const slug = requireString(item.slug, `${path}.slug`);
+  if (!isPostSlug(slug)) {
+    throw new SearchResponseContractError(`${path}.slug`);
+  }
+
   return {
-    slug: requireString(item.slug, `${path}.slug`),
+    slug,
     title: requireString(item.title, `${path}.title`),
     description: requireString(item.description, `${path}.description`),
     category,
